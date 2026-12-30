@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close?</title>
+<meta name="description" content="A 10:00 AM QQQ trading model from 5-minute bars: Y and five features on 17 February 2026, the first version's 14-day result tested against luck, linear, ridge and random-forest models on 2016-2026 with a train, validation and test split, costs and a walk-forward.">
+<!-- Generated from docs/index.template.html by tools/render.py. Every number comes from reports/results.json. -->
+<style>
+  :root { --ink: #191919; --ink2: #666666; --accent: #1d5fb0; --deep: #0f2f57; --card: #f3f6fa; --line: #dde3ea; --bg: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8ecf0; --ink2: #a8b2bd; --accent: #7fb2ee; --card: #18212b; --line: #2a3644; --bg: #0f151c; }
+    figure img { background: #fff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  h1, h2, h3 { font-family: Cambria, Georgia, serif; line-height: 1.2; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header.hero { background: #0f2f57; color: #fff; padding: 64px 0 48px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 50px); margin: 0 0 12px; }
+  .hero p.lead { font-size: 20px; color: #e3ecf7; max-width: 780px; margin: 0 0 26px; }
+  .hero .meta { color: #a9c4e6; font-size: 15px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 24px; }
+  .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; }
+  .btn.primary { background: #f47230; color: #191919; }
+  .btn.ghost { border: 1.5px solid #a9c4e6; color: #fff; }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; padding: 12px 24px; font-size: 15px; white-space: nowrap; }
+  nav.toc a { text-decoration: none; color: var(--ink2); }
+  section { padding: 48px 0 8px; }
+  section h2 { font-size: 30px; margin: 0 0 8px; }
+  p.sub { color: var(--ink2); max-width: 800px; margin-top: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin: 24px 0; }
+  .stat { background: var(--card); border-radius: 12px; padding: 20px; }
+  .stat .n { font-family: Cambria, Georgia, serif; font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .stat .l { font-weight: 700; }
+  .stat .s { color: var(--ink2); font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 15px; }
+  th { text-align: left; background: #0f2f57; color: #fff; padding: 9px 11px; font-weight: 600; }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .scroll { overflow-x: auto; }
+  figure { margin: 24px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink2); font-size: 14px; margin-top: 8px; }
+  .note { background: var(--card); border-left: 4px solid #f47230; border-radius: 8px; padding: 16px 20px; margin: 24px 0; }
+  code { font-size: 15px; }
+  footer { margin-top: 56px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close?</h1>
+    <p class="lead">A FinTech homework on designing a trading model from 5-minute bars, rebuilt from my first Python
+      version: the brief's formulas filled in for 17 February 2026, and the model tested on
+      {{results.data.table.n_days:,}} days instead of 14.</p>
+    <div class="btns">
+      <a class="btn primary" href="#results">See the results</a>
+      <a class="btn ghost" href="https://github.com/ShubhamOzza/ftec-intraday-feature-engineering-trading-model">Code on GitHub</a>
+      <a class="btn ghost" href="https://github.com/ShubhamOzza/ftec-intraday-feature-engineering-trading-model/blob/main/notebooks/QQQ_10AM_Model.ipynb">Read the notebook</a>
+    </div>
+    <div class="meta">Shubham Oza · MS FinTech, UT Dallas · data: Alpaca (SIP 5-minute bars) and Yahoo Finance</div>
+  </div>
+</header>
+<nav class="toc"><div class="wrap">
+  <a href="#results">Results</a><a href="#feb17">17 February 2026</a><a href="#first">The first version</a>
+  <a href="#models">Models</a><a href="#test">2025-2026</a><a href="#walk">Walk-forward</a>
+  <a href="#claims">Claims</a><a href="#limits">Limits</a>
+</div></nav>
+<main class="wrap">
+<section id="results">
+  <h2>A small, recent signal that trading cannot tell from luck</h2>
+  <p class="sub">The first version's 14-day profit is within the random range and its model fails on later days. On
+    ten years of bars a shallow random forest forecasts the afternoon slightly better than zero, mostly from the
+    opening range return, and only from 2023 on.</p>
+  <div class="stats">
+    <div class="stat"><div class="n">{{results.model.test.r2_zero:.2%}}</div><div class="l">R-squared against zero, 2025-2026</div><div class="s">{{results.model.chosen}}, chosen on 2023-2024; the linear model {{results.model.test_ols.r2_zero:.2%}}</div></div>
+    <div class="stat"><div class="n">{{results.strategy.chosen.total:+.1%}}</div><div class="l">forest rule after costs, 2025-2026</div><div class="s">always long {{results.strategy.always_long.total:+.1%}}; without 9 April 2025, {{results.strategy.chosen_without_big_day:+.1%}}</div></div>
+    <div class="stat"><div class="n">{{results.strategy.shuffled.share_at_least:.0%}}</div><div class="l">of shuffled positions do as well</div><div class="s">the forest's own long, short and flat days in random order</div></div>
+  </div>
+  <div class="scroll">{{htmltable:strategies}}</div>
+</section>
+<section id="feb17">
+  <h2>Y and the five features on 17 February 2026</h2>
+  <p class="sub">QQQ was ${{results.example.p18:.2f}} at 10:00 and closed at ${{results.example.close:.2f}}. The
+    shaded window is where X1, X2 and X4 come from; X3 uses the same window's volume and X5 the VIX.</p>
+  <figure><img src="figures/fig2_example_day.png" alt="QQQ 5-minute prices on 17 February 2026 with the 8:30 to 10:00 window shaded and the entry and close marked"></figure>
+  <div class="scroll">{{htmltable:example}}</div>
+</section>
+<section id="first">
+  <h2>The first version's 14 days</h2>
+  <p class="sub">Refitted on its saved table, it gives back {{results.first_version.strategy_total:+.2%}} against
+    {{results.first_version.long_total:+.2%}}. Random positions with the same number of trades do as well
+    {{results.first_version.random.share_at_least:.0%}} of the time, and the frozen model scores
+    {{results.yahoo_window.r2_zero:.0%}} against zero on {{results.yahoo_window.n_days}} later days.</p>
+  <figure><img src="figures/fig1_first_window.png" alt="The first version's test-window equity curve and the distribution of random-position returns"></figure>
+  <div class="scroll">{{htmltable:checks}}</div>
+</section>
+<section id="models">
+  <h2>Choosing a model on 2023-2024</h2>
+  <p class="sub">Linear and ridge models do no better than zero. The forests do, and shuffling the opening range
+    return removes most of the chosen forest's score.</p>
+  <figure><img src="figures/fig4_validation.png" alt="Validation R-squared against zero for each candidate model"></figure>
+  <div class="scroll">{{htmltable:validation}}</div>
+</section>
+<section id="test">
+  <h2>The test years, used once</h2>
+  <p class="sub">The forest's daily gap to always long has a t-statistic of {{results.strategy.t_diff:.2f}}. On
+    {{results.strategy.big_day}} QQQ rose {{results.strategy.big_day_y:.1%}} after 10:00 and the forest was long.</p>
+  <figure><img src="figures/fig5_test_equity.png" alt="Cumulative return on 2025-2026 for the forest rule, the first version's rule and always long"></figure>
+  <div class="scroll">{{htmltable:test}}</div>
+</section>
+<section id="walk">
+  <h2>Refitted every January</h2>
+  <p class="sub">The forest beats zero in {{results.walk_forward_forest.n_beat_zero}} of
+    {{results.walk_forward_forest.n_years}} years, all from 2023; the linear model in
+    {{results.walk_forward.n_beat_zero}}.</p>
+  <figure><img src="figures/fig6_walk_forward.png" alt="Walk-forward R-squared by year for the linear model and the forest"></figure>
+  <div class="scroll">{{htmltable:walk_forward}}</div>
+</section>
+<section id="claims">
+  <h2>Claims written down first</h2>
+  <p class="sub">{{results.n_claims_hold}} of {{results.n_claims}} hold, {{results.n_blind_hold}} of the
+    {{results.n_blind}} blind ones. "Blind" means my first version had not already shown me the answer.</p>
+  <div class="scroll">{{htmltable:claims}}</div>
+</section>
+<section id="limits">
+  <h2>Limits</h2>
+  <p class="sub">X5 in the long sample uses the VIX's daily open, which correlates
+    {{results.yahoo_window.x5_proxy_corr:.2f}} with its 10:00 value. Fills at the exact 10:00 open and the close are
+    optimistic, and the cost of {{config.extension.cost_bps_per_side}} bp a side has no market impact or borrowing cost.
+    Two test years include one very large day.</p>
+</section>
+<section id="references">
+  <h2>References</h2>
+  <p class="sub">Campbell and Thompson (2008), Review of Financial Studies 21(4). Gao, Han, Li and Zhou (2018),
+    Journal of Financial Economics 129(2). Newey and West (1987), Econometrica 55(3). Shah (2023), A Hands-On
+    Introduction to Machine Learning. The full list is in the notebook.</p>
+</section>
+</main>
+<footer><div class="wrap">Every number on this page is rendered from reports/results.json. Shubham Oza, MS FinTech, UT Dallas.</div></footer>
+</body>
+</html>

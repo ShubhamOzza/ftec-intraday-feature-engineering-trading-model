@@ -1,0 +1,10 @@
+claim,text,blind,holds
+c1,refitting the first version's model on its saved feature table reproduces its test-window result (+1.73% against -0.70% for always long) to the fourth decimal,no,yes
+c2,the volatility sizing overlay in the first report is not in the first version's code,no,yes
+c3,Alpaca and Yahoo 10:00 AM prices agree within 0.05% on every day of the 60-day overlap,yes,yes
+c4,in the 60-day Yahoo window the exact X5 and the daily-open stand-in have a correlation above 0.8,yes,no
+c5,"the first version's fitted model, applied unchanged to the fresh Yahoo window, has an out-of-sample R-squared at or below zero",yes,yes
+c6,random positions with the first version's number of trades beat its +1.73% in more than 10% of draws,yes,yes
+c7,on 2025-2026 the model chosen on validation has an out-of-sample R-squared against zero below 0.5%,yes,no
+c8,on 2025-2026 the chosen strategy after costs earns less than holding QQQ long from 10:00 AM to the close every day,yes,no
+c9,on QQQ 2016-2026 the first half-hour return predicts the last half hour with a positive slope and a HAC t-statistic above 2,yes,no
