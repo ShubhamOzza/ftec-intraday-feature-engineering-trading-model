@@ -1,0 +1,109 @@
+# Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close? (FTEC Assignment 3)
+#
+# Two kinds of settings live here.
+# 1. The homework's inputs (QQQ, 5-minute bars, a 10:00 AM CST decision, Y and five features, formulas as of
+#    17 February 2026) and my first version's choices (the five features, a linear regression, a 65/35 split of 39
+#    days, a +-0.15% trading threshold). The homework was already submitted, so these are recorded after submission.
+#    They are not pre-registered.
+# 2. The extension under `extension` and `claims`, written and committed before any of it was run.
+
+data:
+  bars_source: Alpaca market data API v2, consolidated (SIP) 5-minute bars, raw prices
+  bars_url: https://data.alpaca.markets/v2/stocks/{symbol}/bars
+  bars_feed: sip
+  bars_adjustment: raw       # returns inside one day do not change with dividends; QQQ had no split in the sample
+  ticker: QQQ
+  start: 2016-01-04
+  end: 2026-12-29            # the last full session before this rebuild
+  key_env: [APCA_API_KEY_ID, APCA_API_SECRET_KEY]   # read from the environment, never stored in the repo
+  vix_daily: Yahoo Finance ^VIX daily bars via yfinance (open, close)
+  yahoo_5m_period: 60d       # Yahoo serves 5-minute bars for the last 60 days only
+  timezone: America/Chicago
+  refresh: false
+
+homework:
+  decision_time: "10:00"     # CST
+  session_open: "08:30"
+  session_close: "15:00"
+  example_date: 2026-02-17   # "formulas as of Feb 17th 2026"
+  bar_minutes: 5
+
+# the first version's choices, kept to reproduce it
+first_version:
+  features:
+    X1: opening range return, 8:30 open to the 10:00 bar's open
+    X2: sample sd of the eighteen 5-minute returns from 8:30 to 10:00 (bar opens)
+    X3: volume of the eighteen bars 8:30 to 9:55 over its mean on the prior 10 days
+    X4: RSI on the last 14 of the eighteen 5-minute price changes, simple averages of gains and losses
+    X5: VIX at the 10:00 bar's open, z-score against the prior 20 days' 10:00 values
+  target: Y = close of the last regular bar over the 10:00 bar's open, minus 1
+  volume_lookback: 10
+  vix_lookback: 20
+  rsi_periods: 14
+  train_fraction: 0.65
+  threshold: 0.0015          # long if Y-hat > +0.15%, short if below -0.15%, flat otherwise
+  model: ordinary least squares on features z-scored with the training mean and sd
+
+# ---------------- pre-registered extension (written before running any of it) ----------------
+
+extension:
+  # The long sample. X1 to X4 and Y exactly as the first version defines them, from Alpaca bars. X5 needs the VIX at
+  # 10:00 AM, which no free source keeps beyond 60 days, so the long sample uses the day's VIX opening level as a
+  # z-score against the prior 20 openings. Both are known before 10:00 AM. The 60-day Yahoo window measures how
+  # close the stand-in is to the exact X5.
+  x5_long: VIX daily open, z-score against the prior 20 daily opens
+  split:
+    train: {start: 2016-01-04, end: 2022-12-31}
+    validation: {start: 2023-01-01, end: 2024-12-31}
+    test: {start: 2025-01-01, end: 2026-12-29}   # touched once, after the model and threshold are fixed
+  models:                    # chosen by out-of-sample R-squared against a zero forecast on the validation years
+    zero: Y-hat = 0
+    mean: Y-hat = mean Y of the training days
+    ols: the first version's model
+    ridge: {alphas: [0.1, 1, 10, 100, 1000]}
+    forest: {n_estimators: 500, max_depth: [2, 3, 4], min_samples_leaf: 50, seed: 20260217}
+  # Campbell and Thompson (2008): R2_OS = 1 - sum (Y - Y-hat)^2 / sum (Y - benchmark)^2
+  r2_benchmark: zero         # also reported against the training mean
+  thresholds: [0.0, 0.0005, 0.001, 0.0015, 0.002, 0.003]   # the trading threshold is chosen on validation too
+  cost_bps_per_side: 1.0     # 1 basis point each way, for spread and slippage on QQQ
+  vol_sizing: position size = min(1, median training X2 / today's X2), the overlay the first report described
+  walk_forward: {first_test_year: 2019, refit: yearly, window: expanding}
+  permutation: {draws: 20000, seed: 20260818}   # random positions with the first version's trade count
+  gao_check:                 # Gao, Han, Li and Zhou (2018): first half-hour return predicts the last half hour
+    r_first: prior close (15:00 CST) to 9:00 CST
+    r_last: 14:30 CST to the close
+    hac_lags: 5
+  price_check_tolerance: 0.0005   # Alpaca and Yahoo 10:00 prices should agree within 0.05%
+
+# blind: false means my first version had already shown me the answer.
+claims:
+  c1_first_version_reproduces:
+    text: refitting the first version's model on its saved feature table reproduces its test-window result (+1.73% against -0.70% for always long) to the fourth decimal
+    blind: false
+  c2_overlay_missing:
+    text: the volatility sizing overlay in the first report is not in the first version's code
+    blind: false
+  c3_prices_agree:
+    text: Alpaca and Yahoo 10:00 AM prices agree within 0.05% on every day of the 60-day overlap
+    blind: true
+  c4_x5_proxy_close:
+    text: in the 60-day Yahoo window the exact X5 and the daily-open stand-in have a correlation above 0.8
+    blind: true
+  c5_frozen_model_fails_forward:
+    text: the first version's fitted model, applied unchanged to the fresh Yahoo window, has an out-of-sample R-squared at or below zero
+    blind: true
+  c6_first_window_luck:
+    text: random positions with the first version's number of trades beat its +1.73% in more than 10% of draws
+    blind: true
+  c7_test_r2_small:
+    text: on 2025-2026 the model chosen on validation has an out-of-sample R-squared against zero below 0.5%
+    blind: true
+  c8_strategy_trails_long:
+    text: on 2025-2026 the chosen strategy after costs earns less than holding QQQ long from 10:00 AM to the close every day
+    blind: true
+  c9_gao_holds_on_qqq:
+    text: on QQQ 2016-2026 the first half-hour return predicts the last half hour with a positive slope and a HAC t-statistic above 2
+    blind: true
+
+figures:
+  dpi: 150
