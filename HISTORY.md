@@ -58,3 +58,19 @@ Mistakes on the way, caught before publishing:
 * I added checks after seeing the forest win: the result without its biggest day, the shuffled-position test, five
   more seeds, the forest's own walk-forward and permutation importance. They are listed as extras in the notebook. The
   walk-forward is the important one: the forest beats zero only from 2023.
+
+## 4. Wrong starting point, rebuilt from the submitted SPY version (31 December 2026)
+
+Entries 1 to 3 started from the wrong file. The homework I submitted on 23 February 2026 was a SPY model, not the
+QQQ script of entry 1: Y is the 10:00 to 10:30 AM return, the five features are the opening range position, an EMA
+ratio, a volume surge, price acceleration and a volume-weighted close-location score, and Y-hat comes from a
+logistic regression. I found the SPY report and script while sweeping my drives for coursework and confirmed that
+this is what I handed in.
+
+So I started over from the submission. `original_python/` now holds the submitted report (converted from Word, text
+unchanged), the script and the dashboard it saved; the QQQ files stay in the history of commits 50d760a to 842f0e3.
+Before running anything I rewrote `config.yaml`: the report's model and the script's settings are recorded after
+submission, and the rebuild has eleven claims with pass marks, four of them not blind because the submitted files
+already showed the answer (the script's F5 is the overnight gap, its Y ends at 10:35, the report's F5 is Chaikin
+Money Flow, and SPY rose on 17 February while the script said short). `docs/proposal.md` and
+`paper/targets.json` (the numbers on the submitted dashboard) were rewritten in the same commit.

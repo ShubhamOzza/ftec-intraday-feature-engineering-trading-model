@@ -1,66 +1,68 @@
-# Proposal: can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close?
+# Proposal: can five features known at 10:00 AM CST tell whether SPY rises over the next 30 minutes?
 
-Written on 2026-12-30, before I ran any of the extension below. The homework was done and graded earlier in 2026, and
-my first Python version of it (August 2026) is in `original_python/`.
+Written on 2026-12-31, before I ran any of the work below. The homework was submitted on 23 February 2026. My report
+and the Python script I ran for it are in `original_python/`.
 
 ## The assignment
 
 Assignment 3 of FTEC 6V96 (UT Dallas MS FinTech, Spring 2026) asks for the design of an algorithmic trading model
-that decides at 10:00 AM CST, using 5-minute data. The report must
+that decides at 10:00 AM CST from 5-minute data. The report must
 
 1. define Y in plain English and give its formula as of 17 February 2026;
-2. define five features (X1 to X5) the same way;
+2. define five features the same way;
 3. define Y-hat in plain English;
 4. describe a trading strategy based on the model.
 
-At least one feature has to use the 8:30 to 10:00 AM price data. The features should make sense, have predictive
-power, each use a different approach, and be innovative. The class example uses Y = (close - open) / open, the mean
-of the last five days' (close - open) / open, the slope of the last ten closes, and a rule that buys when Y-hat is
-above 1%.
+At least one feature has to use the 8:30 to 10:00 AM price data, and the features should each take a different
+approach, make sense, have predictive power and include something new.
 
-## What my first version did and what I will change
+## What I submitted
 
-The first version set Y to the return from the 10:00 AM bar's open to the close. Its five features were the opening
-range return (X1), the standard deviation of the eighteen 5-minute returns before 10:00 (X2), the morning's volume
-against its 10-day mean (X3), a 14-period RSI on the 5-minute changes (X4) and the 10:00 AM VIX as a z-score against
-its last 20 days (X5). It fitted a linear regression on 25 days and traded the next 14 with a +-0.15% threshold:
-+1.73% against -0.70% for always long. Yahoo serves 5-minute bars for 60 days only, so the formulas for 17 February
-2026 were left symbolic.
+The report picks SPY. Y is the return from 10:00 to 10:30 AM. The features are where the 10:00 price sits in the
+morning's range (F1), a 5-bar over 20-bar EMA ratio (F2), the volume of the last three bars against the earlier
+morning (F3), the change in the 10-minute return (F4) and a volume-weighted score of where each bar closed inside its
+range (F5, which the report calls the innovative feature). Y-hat is a logistic regression's probability that Y is
+positive. The strategy buys above 0.60, shorts below 0.40, exits at 10:30 and has a 0.20% stop.
 
-Problems I see now:
+The script ran on the last 58 days of Yahoo bars, fitted the model on 31 days and printed SHORT for 17 February with
+a Y-hat of 0.279. SPY rose that morning.
 
-* 39 days, 25 to fit five coefficients and an intercept, and 14 to test. A 2.4-point gap over 14 days says little.
-* There is no forecast baseline. The R-squared of 0.159 is not compared with a zero or mean forecast.
-* The report describes a position-size overlay for turbulent mornings. I need to check whether the code has it.
-* The brief asks for the formulas as of 17 February 2026, and the numbers for that day were never computed.
-* The RSI is called Wilder's, but the code takes simple averages of gains and losses.
+## Problems I see now
 
-Changes on purpose:
+Reading the script against the report:
 
-* the first version reproduced from its saved feature table, then checked against a fresh 60-day Yahoo download with
-  its model frozen;
-* consolidated 5-minute bars from Alpaca for 2016 to 2026, which gives the real 17 February 2026 numbers and about
-  2,700 days instead of 39;
-* X5 for the long sample from the VIX's daily opening level, measured against the exact X5 in the Yahoo window;
-* a train (2016-2022), validation (2023-2024) and test (2025-2026) split, with the model and the threshold chosen on
-  validation and the test years used once;
-* forecast baselines (zero and the training mean) and the out-of-sample R-squared of Campbell and Thompson (2008);
-* ridge regression and a shallow random forest next to the first version's linear regression;
-* trading costs, the volatility overlay, a yearly walk-forward refit and a permutation test of the first window;
-* a check of the intraday momentum result of Gao, Han, Li and Zhou (2018) on QQQ, since X1 is close to their
-  predictor.
+* The script's F5 is the overnight gap. The report's F5 never made it into the code.
+* The script's Y ends at the close of the bar stamped 10:30, which is 10:35, not 10:30.
+* Fewer than 20 bars exist between 8:30 and 9:55, so the script's EMA(20) is an 18-bar EMA. The report's bar
+  ranges for the two EMAs (9:15 to 9:55, 8:35 to 9:55) do not match 5 and 20 bars either.
+* The report's F5 is the Chaikin Money Flow formula applied to the 18 morning bars, a long-standing indicator, so the
+  report's claim that few features combine price and volume per bar is wrong.
+* 31 days cannot fit and test a model. The script's cross-validated accuracy was 0.48, below a coin toss, and its
+  backtest ran on the same days it trained on, with no stop and no costs.
+
+## The plan
+
+* Reproduce the submitted run on Alpaca's consolidated 5-minute bars for the same window, with the script's own
+  functions, and compare it with the dashboard it saved.
+* Compute Y and the five features exactly as the report defines them for 17 February 2026, then for every day from
+  2016 to 2026.
+* A train (2016-2022), validation (2023-2024) and test (2025-2026) split. The regularisation strength is chosen on
+  validation log loss and the test years are used once.
+* A constant-probability baseline (the training share of up days), with AUC, log loss, Brier score and accuracy.
+* The report's strategy with its stop, 1 basis point a side, against always long and against random days with the
+  same number of longs and shorts.
+* The submitted code's feature set (with the gap) and F1 to F4 alone, to measure what F5 adds.
+* A yearly walk-forward from 2019.
 
 ## The claims
 
-They are in `config.yaml` under `claims`, each with a pass mark and a note on whether the first version had already
-shown me the answer. Seven of nine are blind.
+They are in `config.yaml` under `claims`, each with a pass mark and a note on whether the submitted files had
+already shown me the answer. Seven of eleven are blind.
 
 ## Resources
 
-* Shah, C. (2023). *A Hands-On Introduction to Machine Learning*. Cambridge University Press. Chapter 4 (linear,
-  ridge and lasso regression, pp. 81-117), Chapter 5 (decision trees and random forests, pp. 118-143) and Chapter 12
-  (designing and evaluating ML systems, pp. 326-347).
-* Campbell, J. Y., and Thompson, S. B. (2008). Predicting excess stock returns out of sample: Can anything beat the
-  historical average? *Review of Financial Studies*, 21(4), 1509-1531.
-* Gao, L., Han, Y., Li, S. Z., and Zhou, G. (2018). Market intraday momentum. *Journal of Financial Economics*,
-  129(2), 394-414.
+* *Machine Learning for Business*, the FTEC 6V96 class notes (`Class Notes (2).docx` in my course folder).
+  Chapter 7 (logistic regression and cross entropy), Chapter 10 (performance metrics: the confusion matrix depends on
+  the threshold, AUC does not) and Chapter 15 (train, in-time validation and out-of-time test samples;
+  regularisation).
+* Alpaca market data API v2, consolidated (SIP) 5-minute bars.

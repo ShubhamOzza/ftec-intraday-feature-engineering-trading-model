@@ -1,13 +1,20 @@
 {
- "_note": "Numbers from outside this repo, each with its source. None is typed into the prose; render.py reads them.",
- "first_version_report": {
-  "source": "original_python/report.md, section 8 (my August 2026 submission)",
-  "n_days": 39, "n_train": 25, "n_test": 14,
-  "strategy_total": 0.0173, "long_total": -0.0070, "test_r2": 0.159, "test_mae": 0.0038, "n_trades": 7
- },
- "gao_2018": {
-  "source": "Gao, Han, Li and Zhou (2018), Journal of Financial Economics 129(2), abstract",
-  "sample": "S&P 500 ETF (SPY), 1993-2013",
-  "r2_last_half_hour": 0.016
+ "_note": "Numbers from outside this repo's code, each with its source. None is typed into the prose; render.py reads them.",
+ "submitted": {
+  "source": "original_python/outputs/spy_trading_dashboard.png, written by original_python/spy_trading_model.py on 23 February 2026 (the prediction panel and the cross-validation panel)",
+  "example_date": "2026-02-17",
+  "y_hat": 0.2792,
+  "action": "SHORT",
+  "entry": 678.61,
+  "F1": 0.403,
+  "F2": -0.00112,
+  "F3": 0.625,
+  "F4": -0.00132,
+  "actual_y_pct": 0.461,
+  "cv_folds": [0.0, 0.8, 0.4, 0.6, 0.6],
+  "cv_mean": 0.480,
+  "n_train_days": 31,
+  "n_trades_in_sample": 19,
+  "_unreadable": "the F5 value on the dashboard is printed under the 'Actual' line and cannot be read"
  }
 }

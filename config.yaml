@@ -1,108 +1,127 @@
-# Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close? (FTEC Assignment 3)
+# Can five features known at 10:00 AM CST tell whether SPY rises over the next 30 minutes? (FTEC 6V96 Assignment 3)
 #
 # Two kinds of settings live here.
-# 1. The homework's inputs (QQQ, 5-minute bars, a 10:00 AM CST decision, Y and five features, formulas as of
-#    17 February 2026) and my first version's choices (the five features, a linear regression, a 65/35 split of 39
-#    days, a +-0.15% trading threshold). The homework was already submitted, so these are recorded after submission.
+# 1. `homework` and `submitted_code`: the inputs of the brief, the model my report specified, and what my submitted
+#    Python script did. The homework was submitted on 23 February 2026, so these are recorded after submission.
 #    They are not pre-registered.
-# 2. The extension under `extension` and `claims`, written and committed before any of it was run.
+# 2. `extension` and `claims`: the rebuild, written and committed before any of it was run.
 
 data:
   bars_source: Alpaca market data API v2, consolidated (SIP) 5-minute bars, raw prices
   bars_url: https://data.alpaca.markets/v2/stocks/{symbol}/bars
   bars_feed: sip
-  bars_adjustment: raw       # returns inside one day do not change with dividends; QQQ had no split in the sample
-  ticker: QQQ
+  bars_adjustment: raw       # returns inside a 30-minute window do not change with dividends
+  ticker: SPY
   start: 2016-01-04
-  end: 2026-12-29            # the last full session before this rebuild
+  end: 2026-12-30            # the last full session before this rebuild
   key_env: [APCA_API_KEY_ID, APCA_API_SECRET_KEY]   # read from the environment, never stored in the repo
-  vix_daily: Yahoo Finance ^VIX daily bars via yfinance (open, close)
-  yahoo_5m_period: 60d       # Yahoo serves 5-minute bars for the last 60 days only
   timezone: America/Chicago
   refresh: false
+
+# ---------------- recorded after submission ----------------
 
 homework:
   decision_time: "10:00"     # CST
   session_open: "08:30"
-  session_close: "15:00"
-  example_date: 2026-02-17   # "formulas as of Feb 17th 2026"
   bar_minutes: 5
+  example_date: 2026-02-17   # "formulas ... as of Feb 17th, 2026"
+  prior_session: 2026-02-13  # 16 February 2026 was Presidents' Day
+  # the model as my report specified it (original_python/report.md)
+  report:
+    target: Y = C(10:30) / C(10:00) - 1, where C(t) is the close of the bar that ends at t (C(10:00) is the 9:55 bar's close)
+    F1: (C(9:55) - lowest low of the 18 bars 8:30-9:55) / (highest high - lowest low)
+    F2: EMA(5) / EMA(20) - 1 on 5-minute closes ending with the 9:55 bar, alpha = 2 / (n + 1)
+    F3: volume of the 9:45, 9:50 and 9:55 bars over (1/15) x the volume of the 15 bars 8:30-9:40
+    F4: (C(9:55) / C(9:45) - 1) - (C(9:45) / C(9:35) - 1)
+    F5: sum over the 18 bars of (2 bp - 1) x volume over the sum of volume, bp = (close - low) / (high - low + 0.0001)
+    bp_epsilon: 0.0001
+    model: logistic regression, Y-hat = P(Y > 0)
+    long_above: 0.60
+    short_below: 0.40
+    stop: 0.0020             # long stop at entry x 0.998, short stop at entry x 1.002
+    entry: market order at 10:00 (the 9:55 bar's close)
+    exit: the 10:30 price (the 10:25 bar's close), or the stop if it is touched first
 
-# the first version's choices, kept to reproduce it
-first_version:
-  features:
-    X1: opening range return, 8:30 open to the 10:00 bar's open
-    X2: sample sd of the eighteen 5-minute returns from 8:30 to 10:00 (bar opens)
-    X3: volume of the eighteen bars 8:30 to 9:55 over its mean on the prior 10 days
-    X4: RSI on the last 14 of the eighteen 5-minute price changes, simple averages of gains and losses
-    X5: VIX at the 10:00 bar's open, z-score against the prior 20 days' 10:00 values
-  target: Y = close of the last regular bar over the 10:00 bar's open, minus 1
-  volume_lookback: 10
-  vix_lookback: 20
-  rsi_periods: 14
-  train_fraction: 0.65
-  threshold: 0.0015          # long if Y-hat > +0.15%, short if below -0.15%, flat otherwise
-  model: ordinary least squares on features z-scored with the training mean and sd
+# what original_python/spy_trading_model.py actually did when I ran it on 23 February 2026
+submitted_code:
+  source: Yahoo Finance 5-minute bars via yfinance, auto_adjust=True
+  run_date: 2026-02-23       # the time stamp on spy_trading_dashboard.png (23:33 CST, 05:33 UTC on the 24th)
+  lookback_days: 58          # the script clamps its start to 58 days before today's UTC date
+  requested_start: 2025-10-01
+  end_offset_days: 2         # it downloads up to the prediction date + 2 days (end exclusive)
+  F5: overnight gap, (open of the 8:30 bar / prior session's last close - 1) x 100
+  target: close of the last bar stamped 10:25 to 10:30, which is the 10:30 bar (it closes at 10:35)
+  ema20_on: the 18 bars 8:30-9:55 (fewer than 20 exist, so EMA(20) runs over all 18 with span 18)
+  scaler: StandardScaler fitted on the training days
+  model: {C: 1.0, solver: lbfgs, max_iter: 1000, class_weight: balanced, random_state: 42}
+  cv_splits: 5               # TimeSeriesSplit, accuracy per fold
+  backtest: in-sample on the training days, no stop, no costs
 
 # ---------------- pre-registered extension (written before running any of it) ----------------
 
 extension:
-  # The long sample. X1 to X4 and Y exactly as the first version defines them, from Alpaca bars. X5 needs the VIX at
-  # 10:00 AM, which no free source keeps beyond 60 days, so the long sample uses the day's VIX opening level as a
-  # z-score against the prior 20 openings. Both are known before 10:00 AM. The 60-day Yahoo window measures how
-  # close the stand-in is to the exact X5.
-  x5_long: VIX daily open, z-score against the prior 20 daily opens
+  # Every feature, Y and the stop are computed from Alpaca bars exactly as the report defines them. EMA(20) takes the
+  # report literally: the 20 most recent closes ending with the 9:55 bar, so the last two bars of the prior session
+  # come in. Both EMAs start at the first close of their window, as the submitted code does.
+  ema_seed: first close of the window
+  require_bars: all 18 bars 8:30-9:55, the six bars 10:00-10:25 and two bars of the prior session
   split:
     train: {start: 2016-01-04, end: 2022-12-31}
     validation: {start: 2023-01-01, end: 2024-12-31}
-    test: {start: 2025-01-01, end: 2026-12-29}   # touched once, after the model and threshold are fixed
-  models:                    # chosen by out-of-sample R-squared against a zero forecast on the validation years
-    zero: Y-hat = 0
-    mean: Y-hat = mean Y of the training days
-    ols: the first version's model
-    ridge: {alphas: [0.1, 1, 10, 100, 1000]}
-    forest: {n_estimators: 500, max_depth: [2, 3, 4], min_samples_leaf: 50, seed: 20260217}
-  # Campbell and Thompson (2008): R2_OS = 1 - sum (Y - Y-hat)^2 / sum (Y - benchmark)^2
-  r2_benchmark: zero         # also reported against the training mean
-  thresholds: [0.0, 0.0005, 0.001, 0.0015, 0.002, 0.003]   # the trading threshold is chosen on validation too
-  cost_bps_per_side: 1.0     # 1 basis point each way, for spread and slippage on QQQ
-  vol_sizing: position size = min(1, median training X2 / today's X2), the overlay the first report described
+    test: {start: 2025-01-01, end: 2026-12-30}   # touched once, after the model is fixed
+  feature_sets:
+    report: [F1, F2, F3, F4, F5]          # the model the report specified
+    code: [F1, F2, F3, F4, gap]           # the model the submitted code fitted (F5 = overnight gap)
+    four: [F1, F2, F3, F4]                # to measure what F5 adds
+  model:
+    class_weight: balanced                # as submitted
+    C_grid: [0.01, 0.1, 1.0, 10.0]        # chosen by log loss on the validation years
+    max_iter: 1000
+  baseline: training share of days with Y > 0, as a constant probability
+  metrics: [AUC, log loss, Brier score, accuracy at 0.5]
+  cost_bps_per_side: 1.0     # 1 basis point each way for spread and slippage, a cautious figure for SPY
+  stop_fill: at the stop price  # a touch of the stop inside a bar is filled at the stop, no slippage beyond the cost
+  threshold_table: [[0.50, 0.50], [0.52, 0.48], [0.55, 0.45], [0.60, 0.40]]   # reported on validation, not chosen
+  min_test_trades: 20        # if 0.60 / 0.40 trade fewer test days than this, c9 and c10 use the first wider pair
+                             # of the table (in the order 0.55, 0.52, 0.50) that reaches it
   walk_forward: {first_test_year: 2019, refit: yearly, window: expanding}
-  permutation: {draws: 20000, seed: 20260818}   # random positions with the first version's trade count
-  gao_check:                 # Gao, Han, Li and Zhou (2018): first half-hour return predicts the last half hour
-    r_first: prior close (15:00 CST) to 9:00 CST
-    r_last: 14:30 CST to the close
-    hac_lags: 5
-  price_check_tolerance: 0.0005   # Alpaca and Yahoo 10:00 prices should agree within 0.05%
+  shuffle: {draws: 20000, seed: 20260217}   # random days with the strategy's number of longs and shorts
+  as_of_example: refit on every day before 17 February 2026 with the validated C
 
-# blind: false means my first version had already shown me the answer.
+# blind: false means the submitted files had already shown me the answer.
 claims:
-  c1_first_version_reproduces:
-    text: refitting the first version's model on its saved feature table reproduces its test-window result (+1.73% against -0.70% for always long) to the fourth decimal
+  c1_code_f5_is_gap:
+    text: the submitted code computes F5 as the overnight gap, not the report's volume-weighted price pressure
     blind: false
-  c2_overlay_missing:
-    text: the volatility sizing overlay in the first report is not in the first version's code
+  c2_code_y_ends_1035:
+    text: the submitted code's Y ends at the close of the 10:30 bar (10:35 CST), five minutes after the report's Y
     blind: false
-  c3_prices_agree:
-    text: Alpaca and Yahoo 10:00 AM prices agree within 0.05% on every day of the 60-day overlap
+  c3_f5_is_chaikin:
+    text: the report's F5 equals Chaikin Money Flow over the 18 morning bars, up to the 0.0001 in the denominator (largest gap below 0.001 on the sample)
+    blind: false
+  c4_feb17_inputs_reproduce:
+    text: on Alpaca bars the submitted code's 17 February inputs come back with the entry price within 0.05% of $678.61, F1, F2 and F4 within 5% and F3 within 15% of the dashboard values
     blind: true
-  c4_x5_proxy_close:
-    text: in the 60-day Yahoo window the exact X5 and the daily-open stand-in have a correlation above 0.8
+  c5_feb17_still_short:
+    text: the submitted code run on Alpaca bars over the same window still says SHORT on 17 February (Y-hat below 0.40)
     blind: true
-  c5_frozen_model_fails_forward:
-    text: the first version's fitted model, applied unchanged to the fresh Yahoo window, has an out-of-sample R-squared at or below zero
+  c6_feb17_short_loses:
+    text: under the report's rules (exit at 10:30 or at the 0.20% stop) the 17 February short loses money
+    blind: false
+  c7_test_auc_small:
+    text: on 2025-2026 the report's model has an AUC below 0.53
     blind: true
-  c6_first_window_luck:
-    text: random positions with the first version's number of trades beat its +1.73% in more than 10% of draws
+  c8_few_trades:
+    text: on 2025-2026 the report's 0.60 / 0.40 thresholds trade on fewer than 20% of days
     blind: true
-  c7_test_r2_small:
-    text: on 2025-2026 the model chosen on validation has an out-of-sample R-squared against zero below 0.5%
+  c9_no_net_edge:
+    text: on 2025-2026 the report's strategy earns a mean net return per trade at or below zero after 1 bp a side
     blind: true
-  c8_strategy_trails_long:
-    text: on 2025-2026 the chosen strategy after costs earns less than holding QQQ long from 10:00 AM to the close every day
+  c10_stop_hurts:
+    text: on 2025-2026 the 0.20% stop lowers the strategy's mean return per trade against holding to 10:30
     blind: true
-  c9_gao_holds_on_qqq:
-    text: on QQQ 2016-2026 the first half-hour return predicts the last half hour with a positive slope and a HAC t-statistic above 2
+  c11_f5_adds_little:
+    text: on 2023-2024 F5 adds less than 0.005 to the AUC of the model with F1 to F4 alone
     blind: true
 
 figures:

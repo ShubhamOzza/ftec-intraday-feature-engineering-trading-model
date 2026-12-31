@@ -1,286 +1,154 @@
-# Cross Asset Regime Features for a 10AM QQQ Trading Model
+<!-- My submitted report (23 February 2026), converted from Word to Markdown. The text is unchanged. -->
 
-FTEC Assignment 3: ML Model Design for Algorithmic Trading
-Ticker: QQQ (Invesco QQQ Trust, tracks the Nasdaq 100)
-Decision time: 10:00 AM CST, using 5 minute bars
-Trade horizon: 10:00 AM entry to 3:00 PM CST market close, same day
+# SPY Algorithmic Trading Model
+10:00 AM CST Decision Engine  |  5-Minute Bar Frequency
+February 17, 2026  |  Instrument: SPY (S&P 500 ETF)
 
-## 1. Model Overview
+| Instrument | Bar Interval | Model Type | Decision Time |
+|---|---|---|---|
+| SPY | 5-Minute OHLCV | Logistic Regression | 10:00 AM CST |
 
-This model decides once per day, at 10:00 AM CST, whether to buy, sell short, or
-stay in cash on QQQ for the rest of the trading session. The decision uses five
-features that are all fully observable by 10:00 AM: two are built from the
-8:30 to 10:00 AM opening window, one is a pure volume/liquidity measure, one is
-a classic technical oscillator, and one is a cross asset market regime signal
-built from the VIX. The five features intentionally use five different
-analytical approaches (return/momentum, volatility, volume, technical
-oscillator, cross asset regime) rather than five variations on moving averages.
+Note: February 16, 2026 is Presidents' Day, so the market was closed. Any reference to the prior trading session's closing price uses Friday, February 13, 2026.
 
-## 2. Y Variable
+## Part 1: Y Variable and Features in Plain English
 
-**Plain English:** Y is the return QQQ earns from the moment of the 10:00 AM
-trade decision to the 3:00 PM CST market close, on the same trading day. It is
-the realized outcome the model is trying to predict, and it is the return an
-investor would actually earn by buying (or shorting) at 10:00 AM and closing
-the position at the end of the regular session.
+### Target Variable (Y)
+Y is the 30-minute forward return on SPY, measured from 10:00 AM to 10:30 AM CST.
+This is what the model is trained to predict. If price goes up over that window, Y is positive; if it goes down, Y is negative. The 30-minute horizon was chosen because it sits inside the most active part of the trading day, giving the model a meaningful directional move to target without venturing into mid-day low-volume drift.
 
-**Formula, as of Feb 17th, 2026:**
+### The Five Features
 
-Y_Feb17 = (Close_15:00CST,Feb17 - Price_10:00CST,Feb17) / Price_10:00CST,Feb17
+| # | Feature Name | Plain English Description |
+|---|---|---|
+| F1 | Opening Range Position | This tells us where the 10:00 AM price sits within the full high-low range of the morning session (8:30 to 10:00 AM). A reading of 1 means price is at the session high; 0 means it is at the session low. It gives the model a sense of whether buyers or sellers have been in control all morning, and how far price has traveled from the extremes. |
+| F2 | EMA Trend Ratio | The ratio of a fast 5-period EMA to a slow 20-period EMA on 5-minute closes up to 9:55 AM. When the short EMA is above the long EMA the near-term trend is bullish, and when it is below the trend is bearish. This gives the model a smoothed view of the prevailing intraday direction without overreacting to individual bars. |
+| F3 | Relative Volume Surge | Compares the total volume in the three bars just before 10:00 AM (9:45 to 9:55) to the average per-bar volume earlier in the session. A ratio above 1 means volume is picking up into the decision window, which usually means money is moving with conviction. A ratio below 1 means things are quiet. |
+| F4 | Price Acceleration | Measures whether momentum is getting stronger or weaker. Specifically, it compares the last 10-minute return to the 10-minute return right before it. If the most recent window is more positive than the prior one, momentum is accelerating. If it is less positive or has flipped negative, momentum is slowing down or reversing. Think of it as the second derivative of price. |
+| F5 * | Cumulative Volume-Weighted Price Pressure (CVWPP) | Innovative Feature: For each 5-minute bar, this feature measures how strongly the close landed toward the top or bottom of that bar's range, then scales that reading by how much volume traded. Summing across all morning bars gives a session-wide score for whether buyers or sellers were winning each individual candle, weighted by how much participation there was. This is a microstructure proxy for order flow imbalance built entirely from standard OHLCV data. |
 
-Where:
-- Price_10:00CST,Feb17 is the QQQ price recorded in the 5 minute bar timestamped
-  10:00 AM CST on Feb 17, 2026 (the Open of the 10:00 to 10:05 bar).
-- Close_15:00CST,Feb17 is the QQQ closing price of the final 5 minute bar of the
-  regular session on Feb 17, 2026 (the Close of the 2:55 to 3:00 PM CST bar,
-  which is the official 3:00 PM CST market close price).
+* Full details on F5 are in Section 5.
 
-## 3. The Five Features
+## Part 2: Specific Formulas as of February 17, 2026
 
-### X1: Opening Range Return (momentum approach, uses the 8:30 to 10:00 window)
+All formulas below use 5-minute bar data from February 17, 2026. Each bar is labeled by its open time, so the bar labeled 9:55 AM opens at 9:55 and closes at 10:00 AM CST. That close is what we treat as the 10:00 AM price for all calculations.
 
-**Plain English:** The return QQQ has already earned from the 8:30 AM open to
-the 10:00 AM decision moment. This captures the morning's directional
-momentum immediately before the trade is placed.
+### Y: 30-Minute Forward Return
+Y = [ C(10:30, Feb 17) - C(10:00, Feb 17) ] / C(10:00, Feb 17)  x  100
+C(10:00) is the close of the 9:55 AM bar on February 17, 2026, which is the SPY price at exactly 10:00 AM CST. C(10:30) is the close of the 10:25 AM bar, the SPY price at 10:30 AM CST. Y is expressed as a percentage. A positive value means price rose; negative means it fell.
+
+### F1: Opening Range Position
+Uses all 18 five-minute bars from 8:30 AM through 9:55 AM on February 17, 2026.
+F1 = [ C(9:55) - min(Low(8:30), Low(8:35), ..., Low(9:55)) ]
+   / [ max(High(8:30), ..., High(9:55)) - min(Low(8:30), ..., Low(9:55)) ]
+
+| Variable | What It Is | Date and Time |
+|---|---|---|
+| C(9:55) | Close of the 9:55 AM bar | Feb 17, 2026 at 10:00 AM CST |
+| min(Low) | Lowest 5-min low across all 18 bars | 8:30 AM to 9:55 AM, Feb 17 |
+| max(High) | Highest 5-min high across all 18 bars | 8:30 AM to 9:55 AM, Feb 17 |
 
-**Formula, as of Feb 17th, 2026:**
-
-X1_Feb17 = (Price_10:00CST,Feb17 - Price_8:30CST,Feb17) / Price_8:30CST,Feb17
-
-Where Price_8:30CST,Feb17 is the QQQ price in the 5 minute bar timestamped
-8:30 AM CST on Feb 17, 2026 (the market open print).
-
-### X2: Opening Window Realized Volatility (volatility approach, uses the 8:30 to 10:00 window)
-
-**Plain English:** How choppy or turbulent QQQ's price path was between 8:30
-and 10:00 AM, measured as the sample standard deviation of the eighteen
-consecutive 5 minute returns recorded in that window. A high value means a
-jumpy, uncertain morning; a low value means a calm, orderly move. This is a
-risk measure, not a directional signal, so it is methodologically distinct
-from X1 even though both use the same time window.
-
-**Formula, as of Feb 17th, 2026:**
-
-Let P_0, P_1, ..., P_18 be the QQQ prices recorded at the Open of each 5
-minute bar from 8:30 AM through 10:00 AM CST on Feb 17, 2026 (nineteen price
-points, one every 5 minutes, with P_0 = Price_8:30CST,Feb17 and
-P_18 = Price_10:00CST,Feb17). Define the eighteen 5 minute returns:
-
-r_i = (P_i - P_(i-1)) / P_(i-1), for i = 1 to 18
-
-X2_Feb17 = sample standard deviation of {r_1, r_2, ..., r_18}
-
-### X3: Relative Morning Volume (liquidity approach, based on volume, not price)
-
-**Plain English:** How much heavier or lighter trading activity was during
-the 8:30 to 10:00 AM window today, compared to QQQ's own typical volume during
-that same window over the last 10 trading days. A ratio above 1 signals
-unusually high participation (news, institutional flow, index rebalancing);
-a ratio below 1 signals a quiet morning. This feature uses volume data only
-and contains no price information, making it methodologically independent of
-X1, X2, X4, and X5.
-
-**Formula, as of Feb 17th, 2026:**
-
-Let V_(8:30-10:00,d) be the sum of the reported trading volume of the eighteen
-5 minute bars between 8:30 AM and 10:00 AM CST (bars starting at 8:30, 8:35,
-..., 9:55) on trading day d.
-
-X3_Feb17 = V_(8:30-10:00,Feb17) / [(1/10) * sum for k=1 to 10 of V_(8:30-10:00, day -k)]
-
-Where "day -k" denotes the k-th trading day before Feb 17, 2026.
-
-### X4: 14 Period RSI at 10:00 AM (technical oscillator approach)
-
-**Plain English:** The classic Wilder Relative Strength Index, computed on
-the sequence of 5 minute prices ending at the 10:00 AM bar, using a 14 period
-look back (the last 14 of the eighteen 5 minute price changes in the 8:30 to
-10:00 AM window). RSI captures whether QQQ looks technically overbought
-(values near 100) or oversold (values near 0) at the moment of the trade
-decision, independent of the raw size of the recent move. This makes X4
-distinct from X1 (which only measures total return) even though both draw on
-the same underlying price series.
-
-**Formula, as of Feb 17th, 2026:**
-
-Using the same price sequence P_0, ..., P_18 defined for X2, take the last 14
-five minute price changes ending at the 10:00 AM bar:
-
-Delta_j = P_j - P_(j-1), for j = 5 to 18 (14 changes)
-
-AvgGain = average of the positive Delta_j values (treating any non positive
-Delta_j as 0) across those 14 changes
-
-AvgLoss = average of the absolute value of the negative Delta_j values
-(treating any non negative Delta_j as 0) across those 14 changes
-
-RS_Feb17 = AvgGain / AvgLoss
-
-X4_Feb17 = 100 - 100 / (1 + RS_Feb17)
-
-(If AvgLoss is 0, X4_Feb17 = 100. If AvgGain is 0, X4_Feb17 = 0.)
-
-### X5: VIX Regime Z-Score at 10:00 AM (cross asset, innovative approach)
-
-**Plain English:** How stretched the overall market's fear gauge, the CBOE
-Volatility Index (VIX), is right now relative to its own recent normal
-level, measured at the same 10:00 AM moment on each day. This tells the
-model whether today's macro backdrop is unusually calm or unusually fearful
-compared to the last 20 trading days. It is the only feature that looks
-outside QQQ itself, giving the model a market wide regime signal that pure
-price and volume features derived from QQQ cannot capture on their own.
-
-**Formula, as of Feb 17th, 2026:**
-
-Let VIX_10:00,d be the VIX index level recorded at the 10:00 AM CST bar on
-trading day d.
-
-mean_VIX = (1/20) * sum for k=1 to 20 of VIX_10:00, day -k
-
-std_VIX = sample standard deviation of {VIX_10:00, day -k : k = 1 to 20}
-
-X5_Feb17 = (VIX_10:00,Feb17 - mean_VIX) / std_VIX
-
-Where "day -k" denotes the k-th trading day before Feb 17, 2026.
-
-## 4. Feature Rules Check
-
-- At least one feature uses the 8:30 to 10:00 AM window: X1, X2, and X4 all
-  use it (X1 and X2 directly on price, X4 on the same price series but as a
-  bounded oscillator rather than a raw return).
-- Different approaches: X1 is a momentum/return measure, X2 is a volatility
-  measure, X3 is a pure volume/liquidity measure with no price content, X4 is
-  a bounded technical oscillator, and X5 is a cross asset macro regime
-  z-score. No two features are simple variants of the same idea (there is,
-  for example, no moving average feature repeated five times).
-- Innovation: X5 (VIX regime z-score sampled at the exact decision time) and
-  X3 (volume compared against its own 10 day seasonal baseline for the same
-  clock window, rather than a flat daily average) are both deliberately
-  different from the moving-average and trend-slope style features shown in
-  the class example.
-
-## 5. Y-hat (Model Output)
-
-**Plain English:** Y-hat is the model's predicted value for Y: the machine
-learning model's forecast, made at 10:00 AM CST, of the return QQQ will earn
-between the 10:00 AM entry and the 3:00 PM CST close that same day. It is
-produced by feeding the five features (X1 through X5), all observed as of
-10:00 AM, into a regression model that has been fitted on historical
-(X1, X2, X3, X4, X5, Y) observations from prior trading days. In this project
-the model is a linear regression fitted on standardized features, but the
-same five features could equally be used to train a gradient boosted tree
-model or another regressor; the feature definitions do not depend on which
-learner is used.
-
-## 6. Trading Strategy
-
-At 10:00 AM CST each trading day:
-
-1. Compute X1 through X5 using that day's real time data.
-2. Feed the five features into the trained model to obtain Y-hat.
-3. If Y-hat is greater than +0.15%, buy QQQ at the 10:00 AM price and hold
-   the position until the 3:00 PM CST close, then sell.
-4. If Y-hat is less than -0.15%, sell QQQ short at the 10:00 AM price and
-   cover the position at the 3:00 PM CST close.
-5. If Y-hat is between -0.15% and +0.15%, take no position for the day. The
-   predicted edge is judged too small relative to trading costs and noise to
-   justify a trade.
-6. Risk overlay: position size is reduced on mornings where X2 (opening
-   window realized volatility) is unusually high, so that trades taken on
-   turbulent mornings use a smaller position while trades taken on calm
-   mornings use a full position. This keeps the expected dollar risk of each
-   trade more consistent across different market conditions.
-
-This is intentionally the same style of rule used in the class example
-(a fixed percentage threshold on Y-hat), extended with a volatility based
-sizing overlay because X2 is one of the five features already being computed
-every morning.
-
-## 7. Data Availability Constraint (read this section carefully)
-
-The assignment requires every formula above to be defined, and demonstrated,
-"as of Feb 17th, 2026." This report and the accompanying Python script were
-produced in an environment where the current date is in mid to late August
-2026, roughly six months after Feb 17, 2026.
-
-Yahoo Finance's free intraday data feed (accessed in this project through the
-`yfinance` Python library) only serves 5 minute bars for the trailing
-approximately 60 calendar days. Feb 17, 2026 is far outside that window. This
-was not assumed. It was tested directly by running:
-
-```
-yfinance.download("QQQ", start="2026-02-16", end="2026-02-19", interval="5m")
-```
-
-The request returned an empty dataframe, and Yahoo's own error message
-stated explicitly: "5m data not available for startTime=..., endTime=...
-The requested range must be within the last 60 days." That exact test and
-its output are captured in `Cross_Asset_Regime_Features_for_a_10AM_QQQ_Trading_Model.py`
-(the `check_feb17_2026_availability` function) and saved to
-`outputs/feb17_availability_check.txt` every time the script runs.
-
-**How this was handled honestly:**
-
-- No price, volume, or VIX value for Feb 17, 2026 appears anywhere in this
-  project. Every number labeled "Feb17" in Section 2 through Section 4 above
-  is a symbolic placeholder inside a general formula, not an invented
-  figure. The formulas are written so that, given the right data feed (a
-  paid intraday vendor, or simply waiting until Feb 17, 2026 falls inside
-  the 60 day free window), they would compute correctly on that exact date
-  without any changes to the logic.
-- Separately, the Python script fully implements and demonstrates every one
-  of the five features, Y, and Y-hat using real 5 minute QQQ and VIX bars
-  for the approximately 60 trading days that Yahoo Finance actually serves
-  right now. Every date printed by the script and saved in the `outputs/`
-  folder is a genuine calendar date with genuine market prices, never
-  Feb 17, 2026.
-
-## 8. What the Python Demonstration Actually Shows
-
-Running `Cross_Asset_Regime_Features_for_a_10AM_QQQ_Trading_Model.py` performs
-the following, entirely on real market data:
-
-1. Runs the Feb 17, 2026 availability test described above and prints the
-   real result.
-2. Downloads real 5 minute QQQ and VIX bars for the trailing 60 days
-   available at run time (in this run: QQQ and VIX bars from 2026-05-21 /
-   2026-05-26 through 2026-08-17).
-3. Builds a feature table of 39 complete real trading days (2026-06-23
-   through 2026-08-17) once enough trailing history exists to compute the
-   10 day volume baseline (X3) and the 20 day VIX baseline (X5).
-4. Splits the 39 days chronologically into a 25 day training set and a 14
-   day test set, standardizes the five features using train-only statistics,
-   and fits a linear regression of Y on X1 through X5.
-5. Generates Y-hat for every day, but only trades on the 14 test days, since
-   those are the days the model never saw during fitting (a genuinely out of
-   sample demonstration, not an in sample curve fit).
-6. Applies the trading strategy rule from Section 6 to the test set Y-hat
-   values and computes the resulting equity curve against a buy and hold
-   benchmark.
-
-**Results from this real data run** (all dates are real, none is Feb 17,
-2026):
-
-- Worked single day example, 2026-08-17: X1 = 0.000853, X2 = 0.000728,
-  X3 = 0.6346, X4 (RSI) = 53.90, X5 (VIX z-score) = -1.0472, realized
-  Y = -0.5078%, model Y-hat = -0.3042%.
-- Out of sample fit quality on the 14 test days: mean absolute error of
-  Y versus Y-hat = 0.0038 (0.38 percentage points), out of sample
-  R-squared = 0.159.
-- The strategy traded on 7 of the 14 test days (staying flat when Y-hat was
-  inside the 0.15% dead zone) and ended the test window up 1.73% cumulative,
-  versus -0.70% for a naive buy and hold of the same 10:00 AM to close window
-  over the same days.
-- Full daily output, including every feature value, Y, Y-hat, position, and
-  equity curve point, is saved to `outputs/feature_table.csv`,
-  `outputs/predictions_table.csv`, and `outputs/strategy_backtest.csv`.
-  Chart images are saved to `outputs/equity_curve.png` and
-  `outputs/feature_coefficients.png`.
-
-**Important caveat on the backtest:** 39 total days and 14 out of sample days
-is a small sample. The R-squared of 0.159 and the strategy outperforming buy
-and hold over this particular 14 day window are illustrative of the pipeline
-working correctly end to end, not a claim that this exact model is a proven,
-production ready trading strategy. A real deployment would require a much
-longer out of sample history, transaction cost modeling, and slippage
-assumptions before any conclusion about live profitability could be drawn.
+The result is always between 0 and 1. A value of 0.85 means the 10:00 AM price closed in the top 15% of the morning's range.
+
+### F2: EMA Trend Ratio
+Both EMAs are calculated on 5-minute closing prices ending at the 9:55 AM bar. The smoothing factor used is alpha = 2 / (n + 1).
+F2 = EMA(5, closes ending at 9:55 AM) / EMA(20, closes ending at 9:55 AM) - 1
+EMA(5) uses the 5 most recent 5-min closes (9:15 to 9:55 AM). EMA(20) uses the 20 most recent closes (8:35 to 9:55 AM). A positive result means the fast average is above the slow one, pointing to a bullish short-term trend. A negative result means the opposite.
+
+### F3: Relative Volume Surge
+F3 = [ V(9:45) + V(9:50) + V(9:55) ]
+   / [ (1/15) x sum of V(8:30) through V(9:40) ]
+The numerator is the total volume in the three bars just before 10:00 AM. The denominator is the average volume per bar across the 15 earlier bars from 8:30 to 9:40 AM. A reading of 1.0 is completely average. Above 1 means volume is surging; below 1 means it is quieter than usual.
+
+### F4: Price Acceleration
+r_recent = [ C(9:55) - C(9:45) ] / C(9:45)     (last 10-minute return)
+r_prior  = [ C(9:45) - C(9:35) ] / C(9:35)     (the 10-minute return before that)
+
+F4 = r_recent - r_prior
+All three prices come from 5-minute bars on February 17, 2026. If F4 is positive, price is picking up speed heading into 10:00 AM. If it is negative, momentum is fading or starting to reverse.
+
+### F5: Cumulative Volume-Weighted Price Pressure  (Innovative Feature)
+The idea: for each 5-minute bar, measure how close the bar's close was to its high relative to its range, then weight that by the bar's volume. Summing across all morning bars gives a single number that reflects whether buyers or sellers were consistently winning each candle on volume.
+
+For each bar i from 8:30 AM to 9:55 AM on Feb 17:
+  bp(i) = [ Close(i) - Low(i) ] / [ High(i) - Low(i) + 0.0001 ]
+  pressure(i) = (2 x bp(i) - 1) x Volume(i)
+
+F5 = sum[ pressure(i) ] / sum[ Volume(i) ]   for i = 8:30 to 9:55
+bp(i) is how high within the bar the close landed (0 = closed at the low, 1 = closed at the high). The transformation 2 x bp - 1 rescales this to a range of -1 to +1, where 0 is completely neutral. Multiplying by volume means high-participation bars count for more. After normalizing by total volume, F5 gives a session-level score for directional order flow. The result sits between -1 and +1.
+
+| F5 Value | What It Means | Signal Implication |
+|---|---|---|
+| Close to +1.0 | Buyers dominated nearly every bar, on heavy volume | Supports a BUY signal |
+| Near 0.0 | Roughly balanced; no clear side winning | Likely falls in the no-trade zone |
+| Close to -1.0 | Sellers dominated nearly every bar, on heavy volume | Supports a SHORT signal |
+
+## Part 3: Y-Hat (Model Output) in Plain English
+
+Once the model is trained, it produces a single output for any given 10:00 AM observation:
+
+Y-hat = P( Y > 0 )   the predicted probability that SPY's 30-minute return from 10:00 to 10:30 AM CST will be positive
+
+Formally, Y-hat is the output of a logistic regression fitted on historical values of the five features:
+Y-hat = 1 / [ 1 + exp( -(b0 + b1*F1 + b2*F2 + b3*F3 + b4*F4 + b5*F5) ) ]
+The beta coefficients are estimated from past data using maximum likelihood. Because the sigmoid squashes everything to a range of 0 to 1, Y-hat is a proper probability rather than an unbounded score, which makes it easy to interpret and to build threshold-based trading rules on top of.
+
+| Y-hat Range | What the Model Is Saying | Confidence Level |
+|---|---|---|
+| Y-hat > 0.60 | The model puts the probability of a positive 30-minute return above 60%. In other words, based on everything it learned from historical data, conditions at 10:00 AM look bullish. | High - consider buying |
+| 0.40 to 0.60 | The model does not have a strong view in either direction. The signal is too uncertain to trade after accounting for transaction costs. | Low - sit this one out |
+| Y-hat < 0.40 | The model puts the probability of a positive return below 40%, meaning it expects a decline with more than 60% confidence. Conditions look bearish. | High - consider shorting |
+
+## Part 4: Trading Strategy
+
+### Execution Rules
+At exactly 10:00 AM CST, once all five features are computed and Y-hat is generated, we do the following:
+
+| Condition | Action | Entry | Exit | Stop-Loss |
+|---|---|---|---|---|
+| Y-hat > 0.60 | Buy 1 unit of SPY (long) | Market order at 10:00 AM | Sell at 10:30 AM close | Entry price x 0.998 (-0.20%) |
+| 0.40 to 0.60 | No trade | n/a | n/a | n/a |
+| Y-hat < 0.40 | Short sell 1 unit of SPY | Market order at 10:00 AM | Cover at 10:30 AM close | Entry price x 1.002 (+0.20%) |
+
+### Why the Strategy Is Set Up This Way
+The 0.60 and 0.40 thresholds create a buffer zone in the middle so we only trade when the model has a clear lean. Marginal signals get filtered out before transaction costs erode any edge.
+The 30-minute hold period matches exactly what the model was trained to predict, so there is no mismatch between the forecast horizon and how long we stay in the trade.
+The 0.20% hard stop is there to handle the unexpected. Macro news, surprise Fed commentary, or a geopolitical headline can hit at any time after 10:00 AM, and the stop limits the damage.
+SPY is one of the most liquid instruments in the world, so using a market order at 10:00 AM results in very little slippage in practice.
+
+## Section 5: The Innovative Feature in Detail (F5 / CVWPP)
+
+### What Makes This Different
+Nearly every retail trading feature falls into one of two buckets: it is either based on price (EMAs, RSI, MACD, Bollinger Bands) or based on volume (On Balance Volume, VWAP deviation). Very few combine both at the per-bar level. That is what CVWPP does.
+The key insight comes from market microstructure research. When a 5-minute bar closes near its high on strong volume, it tells us that buyers stepped in, absorbed whatever sell orders were sitting in the book, and pushed price up. The bar's close is not random, it reflects the outcome of a real-time auction. CVWPP reads that outcome for every single bar in the morning session and accumulates a score.
+### How the Calculation Works, Step by Step
+bp(i) = (Close - Low) / (High - Low)  gives a value from 0 to 1 based on where the close landed in the bar
+2 x bp(i) - 1  rescales to -1 to +1 so that 0 is perfectly neutral
+x Volume(i)  bars with more volume count for proportionally more
+Dividing the sum by total volume at the end normalizes the result so the output is always between -1 and +1 regardless of how heavy or light volume is that day.
+### Why It Should Have Predictive Power on Y
+When buyers consistently win intrabar, especially on heavier bars, that kind of pressure tends to carry forward into the next window. CVWPP picks that up before a trend has become obvious in the simple close-to-close return.
+If price is drifting higher but CVWPP is negative (sellers winning each candle even as price rises), that is a classic sign of distribution. Institutions are quietly selling into retail buying. This divergence is predictive of reversal.
+Unlike On Balance Volume, which gives full credit to any bar that closes up regardless of how it closed within the range, CVWPP uses a partial credit system. A bar that closes right at the midpoint gets a score of exactly 0. A bar that closes at 70% of its range gets 0.4. This makes the measure more nuanced and more accurate.
+### How F5 Complements the Other Four Features
+
+| Feature | Type of Information | What It Contributes |
+|---|---|---|
+| F1: Opening Range Position | Price position | Where price is relative to the morning range |
+| F2: EMA Ratio | Price trend | Short vs. long-term directional bias |
+| F3: Volume Surge | Volume level | How much participation is behind the move |
+| F4: Price Acceleration | Price rate of change | Whether momentum is building or fading |
+| F5: CVWPP | Intrabar microstructure (price + volume combined) | Who won the buyer vs. seller battle inside each candle, weighted by conviction |
+
+F5 is the only feature that works at the intrabar level. The other four all compare closes across bars. CVWPP looks inside each candle at the tug of war between buyers and sellers and asks who came out ahead, and by how much. That is a dimension of information the other features simply do not see.
+
+## Appendix: Feature Quick Reference
+
+| # | Name | Approach | Formula (Short) | Range | Rule Met |
+|---|---|---|---|---|---|
+| F1 | Opening Range Position | Price range position | (C - Low) / (High - Low) | [0, 1] | 8:30-10:00 AM price |
+| F2 | EMA Ratio | Moving average | EMA5 / EMA20 - 1 | (-inf, +inf) | Only one MA feature |
+| F3 | Relative Volume Surge | Volume analysis | Sum(last 3 V) / avg(prior V) | [0, +inf) | Different approach |
+| F4 | Price Acceleration | Momentum derivative | Delta(10-min ret) - Delta(prior 10-min) | (-inf, +inf) | Not MA-based |
+| F5 (Innovative) | CVWPP | Microstructure (price + volume) | Sum[(2xbp-1)xV] / Sum[V] | [-1, +1] | Unique approach |
+
+Feature Rule Check: F1 uses 8:30-10:00 AM price data (meets the morning data requirement). All five features use a different analytical approach with no two relying on moving averages. F5 is the innovative feature bringing microstructure-level insight from standard OHLCV data.
