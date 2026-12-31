@@ -74,3 +74,34 @@ submission, and the rebuild has eleven claims with pass marks, four of them not 
 already showed the answer (the script's F5 is the overnight gap, its Y ends at 10:35, the report's F5 is Chaikin
 Money Flow, and SPY rose on 17 February while the script said short). `docs/proposal.md` and
 `paper/targets.json` (the numbers on the submitted dashboard) were rewritten in the same commit.
+
+## 5. Rebuild on 2016-2026 SPY bars (31 December 2026)
+
+Data. 509,647 Alpaca SPY bars over all hours, 214,755 inside the regular session over 2,764 days, 23 of them early
+closes. Five days drop out, leaving 2,759: the first has no prior session, 2 February 2016 misses a bar after 10:00, and 9,
+12 and 16 March 2020 each miss two morning bars, the circuit-breaker halts.
+
+The submitted run. I imported the script unchanged and gave it the Alpaca bars for the window its Yahoo download
+covered on 23 February. It lands on the same 10:00 price for 17 February ($678.61), F1, F2 and F4 within 1.2%, F3
+within 7% and the same SHORT call (Y-hat 0.267 against 0.279). It finds 33 training days where the Yahoo run had 31.
+
+Results. On 2025-2026 the report's model has an AUC of 0.454, and refitted every January it beats 0.5 in one year of
+eight. Y-hat never left 0.38 to 0.57 on the test years, so the report's thresholds traded once in 500 days; the rule I
+wrote down in advance moved the test to 0.52 / 0.48, where 50 trades averaged -3.7 bp after costs. Nine of eleven
+claims hold, six of the seven blind ones. c3 (F5 is Chaikin Money Flow within 0.001) fails on its pass mark: the
+largest gap is 0.0018 on 24 November 2017, from the 0.0001 in the report's denominator. c10 fails because the 0.20%
+stop helped the losing trades, by 8 bp a trade.
+
+Added after the first run, and labelled as such in the notebook: a constant 0.5 forecast, because the pre-registered
+constant (the training up share, 0.553) is beaten on test only because 2025-2026 had fewer up days; Hanley and McNeil
+standard errors for the AUCs; and the diagnostics that explain c3. None changes a claim.
+
+Mistakes on the way, caught before publishing:
+
+* My first draft of the notebook said the 17 February short "lost -0.20%", a double negative; it now says returned.
+* I wrote that all twelve validation log losses sit within 0.001 of each other. The spread is 0.0012, so the text says
+  0.002.
+* The first figure of the feature bins had overlapping panel titles and 2.5-point ticks labelled to whole percents,
+  which made two ticks read the same. Both fixed.
+* I wrote "every feature leaned down" on 17 February. F3 is a volume ratio with no direction, so the text says the four
+  price features.

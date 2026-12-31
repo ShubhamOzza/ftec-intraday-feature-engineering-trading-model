@@ -14,14 +14,14 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tenam import features as F, models as M  # noqa: E402
 from tenam.config import load_config  # noqa: E402
-from tenam.run_all import _first_version_module, first_version_check  # noqa: E402
+from tenam.run_all import code_facts  # noqa: E402
 
 CFG = load_config()
-HW, FV = CFG["homework"], CFG["first_version"]
+TZ = "America/Chicago"
 
 
-def synthetic_bars(n_days=30, seed=0) -> pd.DataFrame:
-    """Random-walk 5-minute bars, 8:30 to 14:55 Central, on consecutive weekdays."""
+def synthetic_bars(n_days=6, seed=0) -> pd.DataFrame:
+    """Random-walk 5-minute bars, 8:30 to 14:55 Central, on consecutive weekdays, in data.regular_session's layout."""
     rng = np.random.default_rng(seed)
     rows, d, price = [], date(2026, 1, 5), 500.0
     while len(rows) < n_days * 78:
@@ -29,84 +29,69 @@ def synthetic_bars(n_days=30, seed=0) -> pd.DataFrame:
             for k in range(78):
                 t = (datetime(2000, 1, 1, 8, 30) + timedelta(minutes=5 * k)).time()
                 o = price
-                price *= 1 + rng.normal(0, 0.001)
-                rows.append({"date": d, "time": t, "open": o, "close": price, "high": max(o, price),
-                             "low": min(o, price), "volume": float(rng.integers(1e5, 1e6))})
+                c = o * (1 + rng.normal(0, 0.001))
+                h, lo = max(o, c) * (1 + abs(rng.normal(0, 4e-4))), min(o, c) * (1 - abs(rng.normal(0, 4e-4)))
+                rows.append((datetime.combine(d, t), o, h, lo, c, float(rng.integers(1e5, 1e6)), d, t))
+                price = c
         d += timedelta(days=1)
-    b = pd.DataFrame(rows)
-    b["session_close"] = pd.Timestamp("2000-01-01 15:00").time()
-    return b
+    b = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume", "date", "time"])
+    b["session_close"] = datetime(2000, 1, 1, 15, 0).time()
+    return b.set_index(pd.DatetimeIndex(b.pop("ts")).tz_localize(TZ))
 
 
-def test_features_match_first_version_code():
-    """My vectorised features equal the first version's own per-day functions."""
-    fvm = _first_version_module()
+def test_f5_equals_chaikin_money_flow():
+    t = F.day_table(synthetic_bars())
+    assert (t["F5"] - t["cmf"]).abs().max() < 1e-3
+    assert t["F1"].between(0, 1).all() and t["F5"].between(-1, 1).all()
+
+
+def test_features_by_hand():
     b = synthetic_bars()
-    frames = {d: g.set_index("time").rename(columns={"open": "Open", "close": "Close", "volume": "Volume"})
-              [["Open", "Close", "Volume"]] for d, g in b.groupby("date")}
-    dates = sorted(frames)
-    mine = F.qqq_features(b, HW, FV)
-    for d in dates[FV["volume_lookback"]:]:
-        assert np.isclose(mine.loc[d, "X1"], fvm.feature_X1_opening_range_return(frames, d))
-        assert np.isclose(mine.loc[d, "X2"], fvm.feature_X2_opening_window_volatility(frames, d))
-        assert np.isclose(mine.loc[d, "X3"], fvm.feature_X3_relative_morning_volume(frames, d, dates))
-        assert np.isclose(mine.loc[d, "X4"], fvm.feature_X4_rsi_14(frames, d))
-        assert np.isclose(mine.loc[d, "Y"], fvm.target_Y(frames, d))
+    t = F.day_table(b)
+    d = t.index[2]
+    day = b.loc[b["date"] == d].set_index("time")
+    m = day.iloc[:18]
+    c = m["close"].to_numpy()
+    assert np.isclose(t.loc[d, "F1"], (c[-1] - m["low"].min()) / (m["high"].max() - m["low"].min()))
+    assert np.isclose(t.loc[d, "F3"], m["volume"].iloc[15:].sum() / m["volume"].iloc[:15].mean())
+    assert np.isclose(t.loc[d, "F4"], (c[17] / c[15] - 1) - (c[15] / c[13] - 1))
+    assert np.isclose(t.loc[d, "Y"], day["close"].iloc[23] / c[17] - 1)         # the 10:25 bar's close
+    assert np.isclose(t.loc[d, "Y_1035"], day["close"].iloc[24] / c[17] - 1)    # the 10:30 bar's close
+    prev = b.loc[b["date"] == t.index[1], "close"].to_numpy()[-2:]
+    assert np.isclose(t.loc[d, "F2"], F.ema_last(c[None, -5:], 5)[0] / F.ema_last(np.r_[prev, c][None, :], 20)[0] - 1)
+    assert t.index[0] != b["date"].min()                                         # the first day has no prior session
 
 
-def test_vix_exact_matches_first_version_code():
-    fvm = _first_version_module()
-    b = synthetic_bars(seed=1)
-    frames = {d: g.set_index("time").rename(columns={"open": "Open", "close": "Close", "volume": "Volume"})
-              [["Open", "Close", "Volume"]] for d, g in b.groupby("date")}
-    dates = sorted(frames)
-    mine = F.vix_exact(b, HW, FV["vix_lookback"])
-    for d in dates[FV["vix_lookback"]:]:
-        assert np.isclose(mine.loc[d], fvm.feature_X5_vix_regime_zscore(frames, d, dates))
-
-
-def test_missing_morning_bar_drops_the_day():
+def test_matches_submitted_script_where_they_agree():
+    """The script's F1, F4 and its Y (to 10:35) equal mine; its F5 is my gap; its F3 is the report's over 3."""
     b = synthetic_bars()
-    d = sorted(set(b["date"]))[15]
-    b = b.drop(b.index[(b["date"] == d) & (b["time"] == pd.Timestamp("2000-01-01 09:15").time())])
-    out = F.qqq_features(b, HW, FV)
-    assert out.loc[d, ["X1", "X2", "X4", "Y"]].isna().all()
-    assert out["X3"].iloc[16:26].isna().all()        # the broken day sits in their 10-day look-back
+    t = F.day_table(b)
+    mod = M.submitted_module()
+    df = b.rename(columns=str.capitalize)[["Open", "High", "Low", "Close", "Volume"]]
+    d = t.index[3]
+    prev_close = b.loc[b["date"] == t.index[2], "close"].iloc[-1]
+    row = mod.build_features_for_day(df, d, prev_close)
+    for a, k in (("F1", "F1"), ("F4", "F4"), ("F5", "gap")):
+        assert np.isclose(row[a], t.loc[d, k]), a
+    assert np.isclose(row["F3"] * 3, t.loc[d, "F3"])
+    assert np.isclose(row["Y"] / 100, t.loc[d, "Y_1035"])
 
 
-def test_trailing_z_uses_only_earlier_days():
-    x = pd.Series(np.arange(30, dtype=float))
-    z1 = F.trailing_z(x, 20)
-    x2 = x.copy()
-    x2.iloc[25] = 1e6
-    z2 = F.trailing_z(x2, 20)
-    assert np.allclose(z1.iloc[:25].dropna(), z2.iloc[:25].dropna())
+def test_code_facts():
+    src = (ROOT / "original_python" / "spy_trading_model.py").read_text(encoding="utf-8")
+    f = code_facts(src)
+    assert f["f5_uses_prev_close"] and not f["f5_uses_volume"] and f["y_window"]
 
 
-def test_rsi_edges():
-    up = np.ones((1, 18))
-    down = -np.ones((1, 18))
-    flat = np.zeros((1, 18))
-    assert F.rsi_simple(up, 14)[0] == 100 and F.rsi_simple(down, 14)[0] == 0 and F.rsi_simple(flat, 14)[0] == 100
-
-
-def test_r2_os():
-    y = np.array([0.01, -0.02, 0.005])
-    assert M.r2_os(y, y, np.zeros(3)) == 1.0
-    assert M.r2_os(y, np.zeros(3), np.zeros(3)) == 0.0
-
-
-def test_positions_and_costs():
-    pos = M.positions([0.002, -0.002, 0.001], 0.0015)
-    assert list(pos) == [1, -1, 0]
-    r = M.strategy([0.01, 0.01, 0.01], pos, cost_bps=1.0)
-    assert np.allclose(r, [0.01 - 2e-4, -0.01 - 2e-4, 0.0])
-
-
-def test_first_version_reproduces():
-    out, _, _ = first_version_check(CFG)
-    assert out["yhat_gap"] < 1e-12 and out["total_gap"] < 1e-12 and out["position_mismatches"] == 0
-    assert not out["overlay_in_code"] and out["strategy_line_present"]
+def test_stop_and_costs():
+    t = pd.DataFrame({"Y": [0.003, -0.003, 0.001, 0.001], "entry": [100.0] * 4,
+                      "low_after": [99.9, 99.7, 99.9, 99.9], "high_after": [100.4, 100.1, 100.25, 100.1]})
+    pos = np.array([1.0, 1.0, -1.0, 0.0])
+    r = F.trade_returns(t, pos, 0.002, 1.0)
+    assert np.allclose(r, [0.003 - 2e-4, -0.002 - 2e-4, -0.002 - 2e-4, 0.0])
+    r0 = F.trade_returns(t, pos, None, 0.0)
+    assert np.allclose(r0, [0.003, -0.003, -0.001, 0.0])
+    assert list(F.positions(np.array([0.61, 0.5, 0.39]), 0.6, 0.4)) == [1, 0, -1]
 
 
 def test_results_consistent():

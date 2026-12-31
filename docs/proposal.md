@@ -59,7 +59,7 @@ Reading the script against the report:
 They are in `config.yaml` under `claims`, each with a pass mark and a note on whether the submitted files had
 already shown me the answer. Seven of eleven are blind.
 
-## Resources
+## References
 
 * *Machine Learning for Business*, the FTEC 6V96 class notes (`Class Notes (2).docx` in my course folder).
   Chapter 7 (logistic regression and cross entropy), Chapter 10 (performance metrics: the confusion matrix depends on

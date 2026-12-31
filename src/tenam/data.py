@@ -1,15 +1,11 @@
 """Downloads, caching and data profiles.
 
-Three sources, all cached in data/ (not in git, since neither vendor allows redistribution) with the retrieval time,
-so a rerun uses the same numbers.
+One source: Alpaca's consolidated (SIP) 5-minute bars for SPY from 2016 to 2026, raw prices, with Alpaca's trading
+calendar for the early closes. Both are cached in data/ (not in git, since the vendor does not allow redistribution)
+with the retrieval time, so a rerun uses the same numbers. The keys are read from the environment variables named in
+config.yaml.
 
-* Alpaca's consolidated (SIP) 5-minute bars for QQQ from 2016 to 2026, raw prices, with Alpaca's trading calendar
-  for the early closes. The keys are read from the environment variables named in config.yaml.
-* Yahoo Finance 5-minute bars for QQQ and the VIX, which Yahoo keeps for the last 60 days only. These are the bars my
-  first version used.
-* Yahoo Finance daily bars for the VIX, for the long-sample X5.
-
-Every bar is labelled by its start time in US Central time, so the 10:00 bar runs from 10:00 to 10:05 and its open is
+Every bar is labelled by its start time in US Central time, so the 9:55 bar runs from 9:55 to 10:00 and its close is
 the price at 10:00.
 """
 from __future__ import annotations
@@ -65,9 +61,10 @@ def alpaca_calendar(cfg: dict) -> pd.DataFrame:
 
 
 def alpaca_bars(cfg: dict) -> tuple[pd.DataFrame, dict]:
-    """Regular-session 5-minute bars of QQQ, indexed by bar start in Central time."""
+    """Regular-session 5-minute bars of the ticker, indexed by bar start in Central time."""
     d = cfg["data"]
-    path, meta_path = DATA / "alpaca_qqq_5m.parquet", DATA / "alpaca_qqq_5m.json"
+    name = f"alpaca_{d['ticker'].lower()}_5m"
+    path, meta_path = DATA / f"{name}.parquet", DATA / f"{name}.json"
     if d.get("refresh") or not path.exists():
         import requests
         headers, rows = _alpaca_headers(cfg), []
@@ -108,51 +105,6 @@ def regular_session(bars: pd.DataFrame, cal: pd.DataFrame) -> pd.DataFrame:
     out = b.loc[keep].copy()
     out.index = pd.to_datetime([datetime.combine(dd, tt) for dd, tt in zip(out["date"], out["time"])]).tz_localize(TZ)
     return out[COLS + ["date", "time", "session_close"]]
-
-
-def yahoo_5m(cfg: dict, ticker: str) -> tuple[pd.DataFrame, dict]:
-    """Yahoo's last 60 days of 5-minute bars, as my first version downloaded them (auto_adjust=False)."""
-    safe = ticker.replace("^", "")
-    path, meta_path = DATA / f"yahoo_{safe}_5m.parquet", DATA / f"yahoo_{safe}_5m.json"
-    if cfg["data"].get("refresh") or not path.exists():
-        import yfinance as yf
-        df = yf.download(ticker, period=cfg["data"]["yahoo_5m_period"], interval="5m", progress=False,
-                         auto_adjust=False)
-        df.columns = [c[0].lower() for c in df.columns]
-        DATA.mkdir(parents=True, exist_ok=True)
-        df[COLS].to_parquet(path)
-        _stamp(meta_path, {"source": f"Yahoo Finance {ticker} 5-minute bars via yfinance, period 60d"})
-    df = pd.read_parquet(path)
-    df.index = df.index.tz_convert(TZ)
-    df["date"], df["time"] = df.index.date, df.index.time
-    return df, _meta(meta_path)
-
-
-def vix_daily(cfg: dict) -> tuple[pd.DataFrame, dict]:
-    """Daily VIX open and close from Yahoo, from two months before the bar sample (for the 20-day warm-up)."""
-    path, meta_path = DATA / "yahoo_VIX_daily.csv", DATA / "yahoo_VIX_daily.json"
-    if cfg["data"].get("refresh") or not path.exists():
-        import yfinance as yf
-        start = (pd.Timestamp(str(cfg["data"]["start"])) - pd.Timedelta(days=60)).date()
-        end = (pd.Timestamp(str(cfg["data"]["end"])) + pd.Timedelta(days=1)).date()
-        df = yf.download("^VIX", start=str(start), end=str(end), interval="1d", progress=False, auto_adjust=False)
-        df.columns = [c[0].lower() for c in df.columns]
-        DATA.mkdir(parents=True, exist_ok=True)
-        df[["open", "high", "low", "close"]].to_csv(path)
-        _stamp(meta_path, {"source": cfg["data"]["vix_daily"]})
-    df = pd.read_csv(path, index_col=0, parse_dates=True)
-    df.index = df.index.date
-    return df, _meta(meta_path)
-
-
-def first_version_tables(root=ROOT) -> dict[str, pd.DataFrame]:
-    """The feature, prediction and backtest tables my first version saved."""
-    out = {}
-    for name in ("feature_table", "predictions_table", "strategy_backtest"):
-        t = pd.read_csv(root / "original_python" / "outputs" / f"{name}.csv", parse_dates=["date"])
-        t["date"] = t["date"].dt.date
-        out[name] = t
-    return out
 
 
 def profile_bars(b: pd.DataFrame) -> dict:

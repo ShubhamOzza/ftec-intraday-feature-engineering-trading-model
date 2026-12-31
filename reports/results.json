@@ -1,833 +1,1088 @@
 {
- "first_version": {
-  "n_days": 39,
-  "n_train": 25,
-  "n_test": 14,
-  "first_day": "2026-06-23",
-  "last_day": "2026-08-17",
-  "test_first_day": "2026-07-29",
-  "yhat_gap": 2.218277644905342e-16,
-  "position_mismatches": 0,
-  "strategy_total": 0.01725199180956194,
-  "long_total": -0.007036361351382081,
-  "saved_strategy_total": 0.017251991809562384,
-  "saved_long_total": -0.007036361351381637,
-  "n_trades": 7,
-  "n_long": 3,
-  "n_short": 4,
-  "n_trades_right": 5,
-  "test_r2_in_sample_form": 0.15862277020475712,
-  "test_r2_zero": 0.16511667733491775,
-  "test_r2_train_mean": 0.15873415078349673,
-  "test_mae": 0.003822435857419911,
-  "coefs": {
-   "X1": 0.001549996523649954,
-   "X2": 0.000636016489460418,
-   "X3": 0.0014249473868530069,
-   "X4": -0.0024506366890891668,
-   "X5": -0.0008648502944200254
-  },
-  "total_gap": 4.440892098500626e-16,
-  "overlay_in_code": false,
-  "strategy_line": "test[\"strategy_return\"] = test[\"position\"] * test[\"Y\"]",
-  "strategy_line_present": true,
-  "random": {
-   "share_at_least": 0.12755,
-   "p05": -0.024296072898890936,
-   "p95": 0.02448807094466915,
-   "median": -0.00021988607218037526
-  }
- },
  "data": {
-  "alpaca": {
-   "n_bars": 214669,
-   "n_days": 2763,
+  "bars": {
+   "n_bars": 214755,
+   "n_days": 2764,
    "first_day": "2016-01-04",
-   "last_day": "2026-12-29",
-   "n_full_days": 2734,
-   "n_short_days": 29,
+   "last_day": "2026-12-30",
+   "n_full_days": 2736,
+   "n_short_days": 28,
    "min_bars": 42,
    "max_bars": 78,
    "n_zero_volume": 0,
    "n_bad_hilo": 0,
-   "retrieved": "2026-12-30",
-   "n_bars_all_hours": 494377,
-   "n_missing_bar_days": 6,
+   "retrieved": "2026-12-31",
+   "n_bars_all_hours": 509647,
    "n_early_close": 23
   },
-  "vix_daily": {
-   "n_days": 2805,
-   "first_day": "2015-11-05",
-   "last_day": "2026-12-29",
-   "share_open_eq_prev_close": 0.014621968616262483
-  },
   "table": {
-   "n_days": 2726,
-   "first_day": "2016-01-19",
-   "last_day": "2026-12-29",
-   "n_incomplete_morning": 4,
-   "y_max": 0.11850141874669351,
-   "y_max_day": "2025-04-09",
-   "y_min": -0.048355232548702,
-   "y_min_day": "2025-04-08",
-   "y_mean_bp": 2.526524535560509,
-   "y_sd": 0.008495203873905724,
-   "share_y_positive": 0.5594277329420396,
-   "sd_over_mean": 33.62407035568749
-  },
-  "max_feature_corr": 0.7319878783990897,
-  "max_feature_corr_pair": "X1 and X4",
-  "corr_with_y": {
-   "X1": 0.036552460029827975,
-   "X2": 0.01968218553386047,
-   "X3": -0.01148338611849167,
-   "X4": 0.012657097680614258,
-   "X5": 0.004501268311864053
+   "n_days": 2759,
+   "first_day": "2016-01-05",
+   "last_day": "2026-12-30",
+   "n_dropped": 5,
+   "share_up": 0.5440376948169626,
+   "dropped": [
+    "2016-01-04",
+    "2016-02-02",
+    "2020-03-09",
+    "2020-03-12",
+    "2020-03-16"
+   ],
+   "n_zero_y": 13,
+   "y_sd_bp": 22.666391441003324,
+   "y_mean_bp": 0.5420568822034589,
+   "y_abs_median_bp": 9.391506673546157,
+   "f1_min": 0.0,
+   "f1_max": 1.0,
+   "f5_min": -0.5893088036521371,
+   "f5_max": 0.5901315013863329
   }
  },
- "yahoo_window": {
-  "n_days": 37,
-  "first_day": "2026-11-05",
-  "last_day": "2026-12-29",
-  "qqq_bar_days": 60,
-  "vix_bar_days": 59,
-  "vix_first_day": "2026-10-08",
-  "retrieved": "2026-12-30",
-  "r2_zero": -0.23555149077878612,
-  "r2_fv_train_mean": -0.23069351218052314,
-  "hit_rate": 0.3783783783783784,
-  "n_trades": 20,
-  "strategy_total": -0.07898047495802663,
-  "long_total": 0.004472394942221403,
-  "overlap_days": 37,
-  "entry_gap_max": 0.00022192665719189542,
-  "exit_gap_max": 0.00022084145659162502,
-  "n_entry_gap_over_tol": 0,
-  "feature_corr": {
-   "X1": 0.9954022046028601,
-   "X2": 0.9976593279407332,
-   "X3": 0.9862264115254493,
-   "X4": 0.9998678984729691,
-   "Y": 0.9999738375785895
+ "code": {
+  "f5_uses_prev_close": true,
+  "f5_uses_volume": false,
+  "y_window": true,
+  "y_vs_y1035_corr": 0.9388574871061168,
+  "y_sign_agree": 0.8698803914461761,
+  "f5_gap_corr": -0.004730531905519353,
+  "f5_cmf_max_gap": 0.0017785789820544684,
+  "f5_cmf_median_gap": 0.0002156704766562989,
+  "f5_cmf_corr": 0.9999992526151086,
+  "f5_cmf_max_day": "2017-11-24",
+  "share_days_gap_over_001": 0.005799202609641174,
+  "max_gap_in_f5_sd": 0.010773968575962843,
+  "n_zero_range_bars": 0
+ },
+ "rerun": {
+  "window_start": "2025-12-28",
+  "window_end_excl": "2026-02-19",
+  "n_train_days": 33,
+  "first_day": "2025-12-29",
+  "last_day": "2026-02-13",
+  "cv_folds": [
+   0.2,
+   0.6,
+   0.6,
+   0.4,
+   0.6
+  ],
+  "cv_mean": 0.48,
+  "n_trades_in_sample": 20,
+  "in_sample_total": 0.023263754227736078,
+  "in_sample_long_total": 0.006578919730662713,
+  "example": {
+   "F1": 0.40313390313391,
+   "F2": -0.0011251891826822291,
+   "F3": 0.66609712383506,
+   "F4": -0.0013353722901453759,
+   "F5": -0.22152780834176766,
+   "Y": 0.4612369402160292,
+   "Y_hat": 0.2669100057923845,
+   "C_1000": 678.61,
+   "C_1030": 681.74,
+   "Action": "SHORT SELL"
   },
-  "x5_proxy_corr": 0.7245813758587459,
-  "x5_proxy_n": 37,
-  "feature_corr_min": 0.9862264115254493,
-  "volume_ratio_median": 1.1671235123218966,
-  "volume_ratio_min": 1.0388297346887627,
-  "volume_ratio_max": 1.3921331438943116
+  "coef": {
+   "F4": 0.9908968482723957,
+   "F3": 0.47961948369554447,
+   "F1": 0.10621209660541339,
+   "F2": -0.038466607613482445,
+   "F5": -0.0004385160833981077
+  },
+  "entry_gap": 0.0,
+  "rel_gap": {
+   "F1": 0.00033226584096770464,
+   "F2": 0.004633198823418942,
+   "F3": 0.06575539813609606,
+   "F4": 0.011645674352557474
+  }
  },
  "example": {
-  "date": "2026-02-17",
-  "weekday": "Tuesday",
-  "p0": 598.4,
-  "p18": 596.95,
-  "close": 601.2,
-  "last_bar": "14:55",
-  "vol_today": 22595378.0,
-  "vol_prior_mean": 22832967.3,
-  "vol_prior_first": "2026-02-02",
-  "vol_prior_last": "2026-02-13",
-  "avg_gain": 0.5971428571428662,
-  "avg_loss": 0.701428571428575,
-  "rs": 0.8513238289205789,
-  "vix_open": 21.739999771118164,
-  "vix_prior_mean": 17.86100001335144,
-  "vix_prior_sd": 1.8363977199644013,
-  "vix_prior_first": "2026-01-16",
-  "X1": -0.002423128342245895,
-  "X2": 0.0028451677661759443,
-  "X3": 0.9895944623894766,
-  "X4": 45.98459845984624,
-  "X5": 2.112287395914131,
-  "Y": 0.00711952424826201,
-  "yhat": 0.000694820480111959,
-  "position": 0,
-  "n_fit_days": 2507,
-  "fit_first": "2016-01-19",
-  "fit_last": "2026-02-13",
-  "x2_returns_n": 18,
-  "position_word": "stay flat",
-  "trade_return": 0.0,
-  "x2_share_below": 0.9581804842259721,
-  "yhat_chosen": 0.0014633184143356289,
-  "position_chosen": 1,
-  "position_chosen_word": "buy"
+  "F1": 0.40313390313391,
+  "F2": -0.0012709979832878915,
+  "F3": 1.99829137150518,
+  "F4": -0.0013353722901452425,
+  "F5": -0.040472030856834484,
+  "gap": -0.22152780834177044,
+  "cmf": -0.04041099258170499,
+  "entry": 678.61,
+  "exit": 681.6,
+  "Y": 0.0044060653394439875,
+  "Y_1035": 0.004612369402160255,
+  "low_after": 678.45,
+  "high_after": 683.24,
+  "stop_short": 679.96722,
+  "stop_hit_short": true,
+  "short_return": -0.002,
+  "short_return_no_stop": -0.0044060653394439875,
+  "p_asof": 0.4946257926201985,
+  "p_frozen": 0.49555720603575215,
+  "signal_asof": "NO TRADE",
+  "signal_frozen": "NO TRADE",
+  "n_days_asof": 2539
  },
  "split": {
   "train": {
-   "n": 1725,
-   "first": "2016-01-19",
-   "last": "2022-12-30"
+   "n": 1757,
+   "first": "2016-01-05",
+   "last": "2022-12-30",
+   "share_up": 0.5526465566306203,
+   "y_sd_bp": 24.055915191537768
   },
   "validation": {
    "n": 502,
    "first": "2023-01-03",
-   "last": "2024-12-31"
+   "last": "2024-12-31",
+   "share_up": 0.5657370517928287,
+   "y_sd_bp": 16.63802442721102
   },
   "test": {
-   "n": 499,
+   "n": 500,
    "first": "2025-01-02",
-   "last": "2026-12-29"
+   "last": "2026-12-30",
+   "share_up": 0.492,
+   "y_sd_bp": 22.861920715746695
   }
  },
- "quintiles": {
-  "n_monotonic": 0,
-  "x1_q1": -0.0005347582488263724,
-  "x1_q5": 0.0006065441477993772,
-  "x1_q1_is_min": true,
-  "x1_q5_is_max": true
+ "univariate_auc": {
+  "F1": 0.500473004667154,
+  "F2": 0.5028550614119911,
+  "F3": 0.5068552920181445,
+  "F4": 0.49883779739677103,
+  "F5": 0.4990906780082966,
+  "gap": 0.5014065665102213
+ },
+ "corr": {
+  "f1_f2": 0.6691709143029081,
+  "f1_f5": 0.6217072794955106,
+  "f2_f4": -0.021141257402491315,
+  "max_abs_offdiag": 0.6691709143029081
+ },
+ "chosen_C": {
+  "report": 0.01,
+  "code": 10.0,
+  "four": 0.01
  },
  "model": {
-  "chosen": "forest_d4",
-  "threshold": 0.0,
-  "chosen_depth": 4,
-  "val": {
-   "n": 502.0,
-   "r2_zero": 0.016127056135802342,
-   "r2_mean": 0.012359870057102595,
-   "mae": 0.005232985225135539,
-   "hit_rate": 0.601593625498008,
-   "hit_p": 6.110642493450046e-06,
-   "corr": 0.1181062008700477
+  "baseline_train": {
+   "n": 1757,
+   "auc": 0.5,
+   "log_loss": 0.6875935722165606,
+   "brier": 0.24722834007493893,
+   "accuracy": 0.5526465566306203,
+   "p_sd": 1.1102230246251565e-16,
+   "p_min": 0.5526465566306203,
+   "p_max": 0.5526465566306203
   },
-  "val_ols": {
-   "n": 502.0,
-   "r2_zero": -0.00023026784507895748,
-   "r2_mean": -0.0040600850628600416,
-   "mae": 0.005282482132532782,
-   "hit_rate": 0.549800796812749,
-   "hit_p": 0.028643791116266495,
-   "corr": -0.027062138992428507
+  "half_train": {
+   "n": 1757,
+   "auc": 0.5,
+   "log_loss": 0.6931471805599453,
+   "brier": 0.25,
+   "accuracy": 0.4473534433693796,
+   "p_sd": 0.0,
+   "p_min": 0.5,
+   "p_max": 0.5
   },
-  "val_mean": {
-   "n": 502.0,
-   "r2_zero": 0.003814330710638081,
-   "r2_mean": 0.0,
-   "mae": 0.005280619417989122,
-   "hit_rate": 0.5756972111553785,
-   "hit_p": 0.0007990303126925413,
-   "corr": NaN
+  "report_train": {
+   "n": 1757,
+   "auc": 0.5128602238452005,
+   "log_loss": 0.6923271954993322,
+   "brier": 0.2495919253409879,
+   "accuracy": 0.5082527034718269,
+   "p_sd": 0.01460266941996526,
+   "p_min": 0.4217321053060703,
+   "p_max": 0.5835593964834012
   },
-  "n_learned_beat_zero_val": 5,
-  "n_learned": 9,
-  "train_ols_coefs": {
-   "X1": 0.0005132262060473813,
-   "X2": -1.272753526148306e-05,
-   "X3": 2.39143657168136e-05,
-   "X4": -0.0003049951919073938,
-   "X5": 0.0001133377828695886
+  "code_train": {
+   "n": 1757,
+   "auc": 0.5137564432145449,
+   "log_loss": 0.6922840680952368,
+   "brier": 0.24957292316571797,
+   "accuracy": 0.5105293113261241,
+   "p_sd": 0.02072843989540357,
+   "p_min": 0.3836865591868184,
+   "p_max": 0.6318327992094945
   },
-  "fv_coefs_sign_agree": 3,
-  "test": {
-   "n": 499.0,
-   "r2_zero": 0.011374445482449591,
-   "r2_mean": 0.011410780201353332,
-   "mae": 0.00526494981172259,
-   "hit_rate": 0.5511022044088176,
-   "hit_p": 0.025103185050783596,
-   "corr": 0.11160720824409623
+  "four_train": {
+   "n": 1757,
+   "auc": 0.5134590136869993,
+   "log_loss": 0.6924124739875563,
+   "brier": 0.24963384355066628,
+   "accuracy": 0.5150825270347182,
+   "p_sd": 0.01363691604326545,
+   "p_min": 0.42154444993885154,
+   "p_max": 0.5768441241505862
   },
-  "test_ols": {
-   "n": 499.0,
-   "r2_zero": 0.004548918880514896,
-   "r2_mean": 0.00458550445636785,
-   "mae": 0.005267951510645371,
-   "hit_rate": 0.5511022044088176,
-   "hit_p": 0.025103185050783596,
-   "corr": 0.0784946394133393
+  "baseline_validation": {
+   "n": 502,
+   "auc": 0.5,
+   "log_loss": 0.68482663849725,
+   "brier": 0.2458500010851788,
+   "accuracy": 0.5657370517928287,
+   "p_sd": 0.0,
+   "p_min": 0.5526465566306203,
+   "p_max": 0.5526465566306203
   },
-  "n_learned_beat_zero_test": 9,
-  "tv_ols_coefs": {
-   "X1": 0.0004024298998765172,
-   "X2": 7.288633645615851e-05,
-   "X3": 4.159969661758777e-06,
-   "X4": -0.00018142547894240758,
-   "X5": -1.601929833409959e-05
+  "half_validation": {
+   "n": 502,
+   "auc": 0.5,
+   "log_loss": 0.6931471805599454,
+   "brier": 0.25,
+   "accuracy": 0.4342629482071713,
+   "p_sd": 0.0,
+   "p_min": 0.5,
+   "p_max": 0.5
   },
-  "importance_val": {
-   "X1": 0.013989800914186463,
-   "X2": 0.005196812920587967,
-   "X3": 0.005103399038375511,
-   "X4": -0.00030712304972996263,
-   "X5": -0.0017624715312564599
+  "report_validation": {
+   "n": 502,
+   "auc": 0.48410647370461307,
+   "log_loss": 0.693618023276061,
+   "brier": 0.2502353374306491,
+   "accuracy": 0.47808764940239046,
+   "p_sd": 0.011239459538072458,
+   "p_min": 0.4531629273954923,
+   "p_max": 0.541627079401779
   },
-  "top_feature": "X1",
-  "top_feature_name": "opening range return",
-  "seed_r2_min": 0.00995300426671597,
-  "seed_r2_max": 0.01235254909237038
+  "code_validation": {
+   "n": 502,
+   "auc": 0.4918271094456648,
+   "log_loss": 0.6932148817071032,
+   "brier": 0.25003300819165203,
+   "accuracy": 0.47410358565737054,
+   "p_sd": 0.016651518259765706,
+   "p_min": 0.4224699495486501,
+   "p_max": 0.559303150588679
+  },
+  "four_validation": {
+   "n": 502,
+   "auc": 0.5025035534306759,
+   "log_loss": 0.6927798262584919,
+   "brier": 0.2498162032080562,
+   "accuracy": 0.48804780876494025,
+   "p_sd": 0.010845863211766222,
+   "p_min": 0.45817215273072986,
+   "p_max": 0.546054407832451
+  },
+  "baseline_test": {
+   "n": 500,
+   "auc": 0.5,
+   "log_loss": 0.7004124152337284,
+   "brier": 0.25361400483115104,
+   "accuracy": 0.492,
+   "p_sd": 1.1102230246251565e-16,
+   "p_min": 0.5526465566306203,
+   "p_max": 0.5526465566306203
+  },
+  "half_test": {
+   "n": 500,
+   "auc": 0.5,
+   "log_loss": 0.6931471805599454,
+   "brier": 0.25,
+   "accuracy": 0.508,
+   "p_sd": 0.0,
+   "p_min": 0.5,
+   "p_max": 0.5
+  },
+  "report_test": {
+   "n": 500,
+   "auc": 0.4538441841111325,
+   "log_loss": 0.6969231041371482,
+   "brier": 0.25187692487266267,
+   "accuracy": 0.462,
+   "p_sd": 0.014879718863398348,
+   "p_min": 0.3802765478158609,
+   "p_max": 0.5729035824149443
+  },
+  "code_test": {
+   "n": 500,
+   "auc": 0.46691953140003833,
+   "log_loss": 0.6984359911685072,
+   "brier": 0.252607294043508,
+   "accuracy": 0.486,
+   "p_sd": 0.021906786825126746,
+   "p_min": 0.33203814446057217,
+   "p_max": 0.6089182870997525
+  },
+  "four_test": {
+   "n": 500,
+   "auc": 0.4672076051469176,
+   "log_loss": 0.6964126917801419,
+   "brier": 0.2516214118394171,
+   "accuracy": 0.48,
+   "p_sd": 0.014452094567138132,
+   "p_min": 0.37916242131527284,
+   "p_max": 0.5620695954787807
+  },
+  "base_rate": 0.5526465566306203,
+  "f5_adds_val_auc": -0.018397079726062804,
+  "report_test_ll_gain": 0.0034893110965802387,
+  "report_test_ll_vs_half": -0.0037759235772028,
+  "report_test_auc_se": 0.025701701776149808,
+  "report_test_auc_z": -1.7958272292964799,
+  "report_test_mean_p": 0.498519396435455
+ },
+ "coef": {
+  "F1": -0.027342244778437514,
+  "F2": 0.07244952006633418,
+  "F3": 0.0038293074113771764,
+  "F4": -0.01633920683487887,
+  "F5": -0.025151086393541102,
+  "intercept": 0.0002520741876457247
  },
  "strategy": {
-  "chosen": {
-   "total": 0.08810067911758845,
-   "mean_daily": 0.00021017867717334116,
-   "sd_daily": 0.009157295747867089,
-   "sharpe_annual": 0.36435244159415336,
-   "max_drawdown": -0.1717226523855757,
-   "n_days": 499
+  "report_thresholds": {
+   "n_days": 500,
+   "n_trades": 1,
+   "n_long": 0,
+   "n_short": 1,
+   "share_traded": 0.002,
+   "mean_bp": -22.0,
+   "hit": 0.0,
+   "total": -0.0021999999999999797
   },
-  "chosen_sized": {
-   "total": -0.036758371535912215,
-   "mean_daily": -6.119981966549247e-05,
-   "sd_daily": 0.005261610722399357,
-   "sharpe_annual": -0.18464251157264175,
-   "max_drawdown": -0.12725746808187022,
-   "n_days": 499
+  "used_hi": 0.52,
+  "used_lo": 0.48,
+  "fallback": true,
+  "main": {
+   "n_days": 500,
+   "n_trades": 50,
+   "n_long": 19,
+   "n_short": 31,
+   "share_traded": 0.1,
+   "mean_bp": -3.708058063802002,
+   "hit": 0.34,
+   "total": -0.018501303069517916
   },
-  "first_version_rule": {
-   "total": 0.0026496484449112234,
-   "mean_daily": 5.399666486761047e-06,
-   "sd_daily": 0.0004409183716830926,
-   "sharpe_annual": 0.19440570777932123,
-   "max_drawdown": -0.005479211637728798,
-   "n_days": 499
+  "no_stop": {
+   "n_days": 500,
+   "n_trades": 50,
+   "n_long": 19,
+   "n_short": 31,
+   "share_traded": 0.1,
+   "mean_bp": -11.678546586834646,
+   "hit": 0.36,
+   "total": -0.057259743044634104
+  },
+  "gross": {
+   "n_days": 500,
+   "n_trades": 50,
+   "n_long": 19,
+   "n_short": 31,
+   "share_traded": 0.1,
+   "mean_bp": -1.7080580638020013,
+   "hit": 0.34,
+   "total": -0.008634339905769006
   },
   "always_long": {
-   "total": -0.051982160885349904,
-   "mean_daily": -6.590983770631004e-05,
-   "sd_daily": 0.009165513271453946,
-   "sharpe_annual": -0.11415468028395209,
-   "max_drawdown": -0.1879786147912339,
-   "n_days": 499
+   "n_days": 500,
+   "n_trades": 500,
+   "n_long": 500,
+   "n_short": 0,
+   "share_traded": 1.0,
+   "mean_bp": -2.7750156119483482,
+   "hit": 0.426,
+   "total": -0.13071132610238823
   },
-  "always_long_no_cost": {
-   "total": 0.04751716279237894,
-   "mean_daily": 0.0001340901622936898,
-   "sd_daily": 0.009165513271453945,
-   "sharpe_annual": 0.2322418039332231,
-   "max_drawdown": -0.16838743543707135,
-   "n_days": 499
+  "always_long_stop": {
+   "n_days": 500,
+   "n_trades": 500,
+   "n_long": 500,
+   "n_short": 0,
+   "share_traded": 1.0,
+   "mean_bp": -2.5833790782062214,
+   "hit": 0.402,
+   "total": -0.12178074156144925
   },
-  "chosen_no_cost": {
-   "total": 0.2022692653899214,
-   "mean_daily": 0.000410178677173341,
-   "sd_daily": 0.009157295747867089,
-   "sharpe_annual": 0.711059773179136,
-   "max_drawdown": -0.15883773003123958,
-   "n_days": 499
+  "shuffle": {
+   "draws": 20000,
+   "share_at_least": 0.71045,
+   "p05": -0.0006160570568347388,
+   "p50": -0.0002424303404218158,
+   "p95": 0.00016761089424136575
   },
-  "n_trades_chosen": 499,
-  "n_trades_fv_rule": 2,
-  "n_long_fv_rule": 1,
-  "cost_bps": 1.0,
-  "n_long_chosen": 391,
-  "n_short_chosen": 108,
-  "long_leg": 0.040589176438658114,
-  "short_leg": 0.04565827105903386,
-  "short_days_qqq": -0.06905215003758947,
-  "long_only_chosen": {
-   "total": 0.040589176438658114,
-   "mean_daily": 0.00011542099287980816,
-   "sd_daily": 0.00855921949032681,
-   "sharpe_annual": 0.214067586593321,
-   "max_drawdown": -0.1558324687657734,
-   "n_days": 499
+  "stop_touch_long": 0.248,
+  "stop_touch_short": 0.22,
+  "stop_effect_bp": 7.970488523032643,
+  "val_trades": {
+   "t50": 502,
+   "t52": 38,
+   "t55": 0,
+   "t60": 0
   },
-  "mean_diff_bp": 2.7608851487965116,
-  "t_diff": 0.9447265602892669,
-  "t_chosen": 0.5127098801610336,
-  "shuffled": {
-   "actual": 0.08810067911758845,
-   "share_at_least": 0.15475,
-   "p05": -0.31894099531346926,
-   "p95": 0.19737168688535622
-  },
-  "big_day": "2025-04-09",
-  "big_day_y": 0.11850141874669351,
-  "big_day_position": 1,
-  "big_day_return": 0.1183014187466935,
-  "big_day_size": 0.26120012414641863,
-  "big_day_x2_share_below": 0.9950606196677144,
-  "cost_drag_total": 0.0998,
-  "cost_per_year": 0.0504,
-  "chosen_without_big_day": -0.027005902990759223,
-  "long_without_big_day": -0.15226984136609978
+  "always_long_gross_bp": -0.7750156119483487
  },
  "walk_forward": {
   "n_years": 8,
-  "n_beat_zero": 3,
-  "n_strategy_beats_long": 3,
-  "long_2023": 0.2702975307016431,
-  "first_year": 2019,
-  "last_year": 2026,
-  "best_year": 2023,
-  "best_r2": 0.006650550588172988,
-  "worst_year": 2020,
-  "worst_r2": -0.015410755471787052
- },
- "walk_forward_forest": {
-  "n_years": 8,
-  "n_beat_zero": 4,
-  "n_strategy_beats_long": 6,
-  "n_strategy_positive": 5,
-  "worst_year": 2021,
-  "worst_r2": -0.04272633591438213
- },
- "gao": {
-  "slope": 0.020585415138337154,
-  "t": 0.8502888845797942,
-  "p": 0.39516449487114524,
-  "r2": 0.002910399378121209,
-  "n": 2739,
-  "first_day": "2016-01-05",
-  "last_day": "2026-12-29",
-  "timing_total": -0.03738234038264254,
-  "timing_mean_bp": -0.0769198365869045,
-  "long_last_mean_bp": -0.0649873726350339,
-  "by_half": {
-   "2016_2020": {
-    "slope": 0.07372381271647034,
-    "t": 1.4690803686399745,
-    "p": 0.14181099176962947,
-    "r2": 0.025206724650516765,
-    "n": 1247
-   },
-   "2021_2026": {
-    "slope": -0.015862685199802454,
-    "t": -1.5482568345126697,
-    "p": 0.12156047262438713,
-    "r2": 0.0025773797585697533,
-    "n": 1492
-   }
-  }
+  "n_auc_above_half": 1,
+  "n_ll_gain": 3,
+  "auc_min": 0.4449797160243407,
+  "auc_max": 0.5339071465832029,
+  "auc_mean": 0.4792279339938801,
+  "pooled_n": 2007,
+  "pooled_auc": 0.47657652804711625,
+  "pooled_se": 0.012916102859261184,
+  "pooled_z": -1.813509245638169
  },
  "claims": {
-  "c1_first_version_reproduces": true,
-  "c2_overlay_missing": true,
-  "c3_prices_agree": true,
-  "c4_x5_proxy_close": false,
-  "c5_frozen_model_fails_forward": true,
-  "c6_first_window_luck": true,
-  "c7_test_r2_small": false,
-  "c8_strategy_trails_long": false,
-  "c9_gao_holds_on_qqq": false
+  "c1_code_f5_is_gap": true,
+  "c2_code_y_ends_1035": true,
+  "c3_f5_is_chaikin": false,
+  "c4_feb17_inputs_reproduce": true,
+  "c5_feb17_still_short": true,
+  "c6_feb17_short_loses": true,
+  "c7_test_auc_small": true,
+  "c8_few_trades": true,
+  "c9_no_net_edge": true,
+  "c10_stop_hurts": false,
+  "c11_f5_adds_little": true
  },
- "n_claims": 9,
- "n_claims_hold": 5,
+ "n_claims": 11,
+ "n_claims_hold": 9,
  "n_blind": 7,
- "n_blind_hold": 3,
+ "n_blind_hold": 6,
  "figures": {
-  "first_window": "docs/figures/fig1_first_window.png",
-  "example_day": "docs/figures/fig2_example_day.png",
-  "feature_bins": "docs/figures/fig3_feature_bins.png",
-  "validation": "docs/figures/fig4_validation.png",
-  "test_equity": "docs/figures/fig5_test_equity.png",
-  "walk_forward": "docs/figures/fig6_walk_forward.png",
-  "gao": "docs/figures/fig7_gao.png"
+  "example": "docs/figures/fig1_example_day.png",
+  "bins": "docs/figures/fig2_feature_bins.png",
+  "calibration": "docs/figures/fig3_calibration.png",
+  "test": "docs/figures/fig4_test_strategy.png",
+  "walk_forward": "docs/figures/fig5_walk_forward.png"
  },
  "tables": {
-  "example": {
+  "rerun": {
    "columns": [
-    "Variable",
-    "Inputs on 17 February 2026",
-    "Value"
+    "Quantity",
+    "Submitted dashboard (Yahoo)",
+    "Script rerun on Alpaca bars"
    ],
    "rows": [
     {
-     "Variable": "Y",
-     "Inputs on 17 February 2026": "P(10:00) = 596.95, close = 601.20",
-     "Value": "0.712%"
+     "Quantity": "Training days",
+     "Submitted dashboard (Yahoo)": "31",
+     "Script rerun on Alpaca bars": "33"
     },
     {
-     "Variable": "X1",
-     "Inputs on 17 February 2026": "P(8:30) = 598.40, P(10:00) = 596.95",
-     "Value": "-0.242%"
+     "Quantity": "Cross-validated accuracy, mean of 5 folds",
+     "Submitted dashboard (Yahoo)": "0.480",
+     "Script rerun on Alpaca bars": "0.480"
     },
     {
-     "Variable": "X2",
-     "Inputs on 17 February 2026": "sd of 18 five-minute returns",
-     "Value": "0.285%"
+     "Quantity": "Trades in the in-sample backtest",
+     "Submitted dashboard (Yahoo)": "19",
+     "Script rerun on Alpaca bars": "20"
     },
     {
-     "Variable": "X3",
-     "Inputs on 17 February 2026": "22.60M shares against a 10-day mean of 22.83M",
-     "Value": "0.990"
+     "Quantity": "17 Feb entry price (9:55 close)",
+     "Submitted dashboard (Yahoo)": "$678.61",
+     "Script rerun on Alpaca bars": "$678.61"
     },
     {
-     "Variable": "X4",
-     "Inputs on 17 February 2026": "mean gain 0.597, mean loss 0.701, RS = 0.851",
-     "Value": "46.0"
+     "Quantity": "F1 opening range position",
+     "Submitted dashboard (Yahoo)": "0.403",
+     "Script rerun on Alpaca bars": "0.403"
     },
     {
-     "Variable": "X5",
-     "Inputs on 17 February 2026": "VIX open 21.74, 20-day mean 17.86, sd 1.84",
-     "Value": "2.11"
+     "Quantity": "F2 EMA ratio",
+     "Submitted dashboard (Yahoo)": "-0.00112",
+     "Script rerun on Alpaca bars": "-0.00113"
     },
     {
-     "Variable": "Y-hat, linear",
-     "Inputs on 17 February 2026": "first version's model fitted on 2,507 earlier days",
-     "Value": "0.069%"
+     "Quantity": "F3 volume surge",
+     "Submitted dashboard (Yahoo)": "0.625",
+     "Script rerun on Alpaca bars": "0.666"
     },
     {
-     "Variable": "Y-hat, forest_d4",
-     "Inputs on 17 February 2026": "the chosen model fitted on the same days",
-     "Value": "0.146%"
+     "Quantity": "F4 acceleration",
+     "Submitted dashboard (Yahoo)": "-0.00132",
+     "Script rerun on Alpaca bars": "-0.00134"
+    },
+    {
+     "Quantity": "F5 as coded (overnight gap, %)",
+     "Submitted dashboard (Yahoo)": "not readable",
+     "Script rerun on Alpaca bars": "-0.222"
+    },
+    {
+     "Quantity": "Y-hat",
+     "Submitted dashboard (Yahoo)": "0.2792",
+     "Script rerun on Alpaca bars": "0.2669"
+    },
+    {
+     "Quantity": "Signal",
+     "Submitted dashboard (Yahoo)": "SHORT",
+     "Script rerun on Alpaca bars": "SHORT"
+    },
+    {
+     "Quantity": "Y as coded (10:00 to 10:35)",
+     "Submitted dashboard (Yahoo)": "+0.461%",
+     "Script rerun on Alpaca bars": "+0.461%"
     }
    ]
   },
-  "validation": {
+  "profile": {
+   "columns": [
+    "Feature",
+    "Mean",
+    "SD",
+    "Min",
+    "Median",
+    "Max",
+    "AUC alone"
+   ],
+   "rows": [
+    {
+     "Feature": "F1 opening range position",
+     "Mean": "0.5405",
+     "SD": "0.3022",
+     "Min": "0.0000",
+     "Median": "0.5730",
+     "Max": "1.0000",
+     "AUC alone": "0.500"
+    },
+    {
+     "Feature": "F2 EMA trend ratio",
+     "Mean": "0.0001",
+     "SD": "0.0020",
+     "Min": "-0.0094",
+     "Median": "0.0002",
+     "Max": "0.0108",
+     "AUC alone": "0.503"
+    },
+    {
+     "Feature": "F3 relative volume surge",
+     "Mean": "2.2321",
+     "SD": "1.0229",
+     "Min": "0.5791",
+     "Median": "2.0283",
+     "Max": "18.9546",
+     "AUC alone": "0.507"
+    },
+    {
+     "Feature": "F4 price acceleration",
+     "Mean": "-0.0001",
+     "SD": "0.0020",
+     "Min": "-0.0114",
+     "Median": "-0.0001",
+     "Max": "0.0143",
+     "AUC alone": "0.499"
+    },
+    {
+     "Feature": "F5 volume-weighted price pressure",
+     "Mean": "0.0133",
+     "SD": "0.1586",
+     "Min": "-0.5893",
+     "Median": "0.0156",
+     "Max": "0.4556",
+     "AUC alone": "0.499"
+    },
+    {
+     "Feature": "gap overnight gap",
+     "Mean": "0.0405",
+     "SD": "0.7072",
+     "Min": "-7.0577",
+     "Median": "0.0565",
+     "Max": "6.0419",
+     "AUC alone": "0.501"
+    }
+   ]
+  },
+  "val_grid": {
+   "columns": [
+    "Feature set",
+    "C",
+    "Validation log loss",
+    "Validation AUC"
+   ],
+   "rows": [
+    {
+     "Feature set": "report",
+     "C": "0.01",
+     "Validation log loss": "0.69362",
+     "Validation AUC": "0.4841"
+    },
+    {
+     "Feature set": "report",
+     "C": "0.1",
+     "Validation log loss": "0.69390",
+     "Validation AUC": "0.4831"
+    },
+    {
+     "Feature set": "report",
+     "C": "1.0",
+     "Validation log loss": "0.69394",
+     "Validation AUC": "0.4830"
+    },
+    {
+     "Feature set": "report",
+     "C": "10.0",
+     "Validation log loss": "0.69394",
+     "Validation AUC": "0.4830"
+    },
+    {
+     "Feature set": "code",
+     "C": "0.01",
+     "Validation log loss": "0.69350",
+     "Validation AUC": "0.4858"
+    },
+    {
+     "Feature set": "code",
+     "C": "0.1",
+     "Validation log loss": "0.69329",
+     "Validation AUC": "0.4904"
+    },
+    {
+     "Feature set": "code",
+     "C": "1.0",
+     "Validation log loss": "0.69323",
+     "Validation AUC": "0.4911"
+    },
+    {
+     "Feature set": "code",
+     "C": "10.0",
+     "Validation log loss": "0.69321",
+     "Validation AUC": "0.4918"
+    },
+    {
+     "Feature set": "four",
+     "C": "0.01",
+     "Validation log loss": "0.69278",
+     "Validation AUC": "0.5025"
+    },
+    {
+     "Feature set": "four",
+     "C": "0.1",
+     "Validation log loss": "0.69284",
+     "Validation AUC": "0.4989"
+    },
+    {
+     "Feature set": "four",
+     "C": "1.0",
+     "Validation log loss": "0.69286",
+     "Validation AUC": "0.4984"
+    },
+    {
+     "Feature set": "four",
+     "C": "10.0",
+     "Validation log loss": "0.69286",
+     "Validation AUC": "0.4982"
+    }
+   ]
+  },
+  "models": {
    "columns": [
     "Model",
-    "R2 vs zero",
-    "R2 vs training mean",
-    "Right direction"
+    "Sample",
+    "AUC",
+    "Log loss",
+    "Brier",
+    "Accuracy at 0.5"
    ],
    "rows": [
     {
-     "Model": "zero",
-     "R2 vs zero": "0.00%",
-     "R2 vs training mean": "-0.38%",
-     "Right direction": ""
+     "Model": "constant (training up share)",
+     "Sample": "train",
+     "AUC": "0.500",
+     "Log loss": "0.68759",
+     "Brier": "0.24723",
+     "Accuracy at 0.5": "0.553"
     },
     {
-     "Model": "training mean",
-     "R2 vs zero": "0.38%",
-     "R2 vs training mean": "0.00%",
-     "Right direction": "57.6%"
+     "Model": "constant 0.5 (added later)",
+     "Sample": "train",
+     "AUC": "0.500",
+     "Log loss": "0.69315",
+     "Brier": "0.25000",
+     "Accuracy at 0.5": "n/a"
     },
     {
-     "Model": "linear (first version)",
-     "R2 vs zero": "-0.02%",
-     "R2 vs training mean": "-0.41%",
-     "Right direction": "55.0%"
+     "Model": "report features",
+     "Sample": "train",
+     "AUC": "0.513",
+     "Log loss": "0.69233",
+     "Brier": "0.24959",
+     "Accuracy at 0.5": "0.508"
     },
     {
-     "Model": "ridge_0.1",
-     "R2 vs zero": "-0.02%",
-     "R2 vs training mean": "-0.41%",
-     "Right direction": "55.0%"
+     "Model": "code features",
+     "Sample": "train",
+     "AUC": "0.514",
+     "Log loss": "0.69228",
+     "Brier": "0.24957",
+     "Accuracy at 0.5": "0.511"
     },
     {
-     "Model": "ridge_1",
-     "R2 vs zero": "-0.02%",
-     "R2 vs training mean": "-0.41%",
-     "Right direction": "55.0%"
+     "Model": "four features",
+     "Sample": "train",
+     "AUC": "0.513",
+     "Log loss": "0.69241",
+     "Brier": "0.24963",
+     "Accuracy at 0.5": "0.515"
     },
     {
-     "Model": "ridge_10",
-     "R2 vs zero": "-0.01%",
-     "R2 vs training mean": "-0.40%",
-     "Right direction": "55.2%"
+     "Model": "constant (training up share)",
+     "Sample": "validation",
+     "AUC": "0.500",
+     "Log loss": "0.68483",
+     "Brier": "0.24585",
+     "Accuracy at 0.5": "0.566"
     },
     {
-     "Model": "ridge_100",
-     "R2 vs zero": "0.06%",
-     "R2 vs training mean": "-0.33%",
-     "Right direction": "53.8%"
+     "Model": "constant 0.5 (added later)",
+     "Sample": "validation",
+     "AUC": "0.500",
+     "Log loss": "0.69315",
+     "Brier": "0.25000",
+     "Accuracy at 0.5": "n/a"
     },
     {
-     "Model": "ridge_1000",
-     "R2 vs zero": "0.27%",
-     "R2 vs training mean": "-0.11%",
-     "Right direction": "58.2%"
+     "Model": "report features",
+     "Sample": "validation",
+     "AUC": "0.484",
+     "Log loss": "0.69362",
+     "Brier": "0.25024",
+     "Accuracy at 0.5": "0.478"
     },
     {
-     "Model": "forest_d2",
-     "R2 vs zero": "1.18%",
-     "R2 vs training mean": "0.80%",
-     "Right direction": "58.8%"
+     "Model": "code features",
+     "Sample": "validation",
+     "AUC": "0.492",
+     "Log loss": "0.69321",
+     "Brier": "0.25003",
+     "Accuracy at 0.5": "0.474"
     },
     {
-     "Model": "forest_d3",
-     "R2 vs zero": "1.41%",
-     "R2 vs training mean": "1.04%",
-     "Right direction": "59.6%"
+     "Model": "four features",
+     "Sample": "validation",
+     "AUC": "0.503",
+     "Log loss": "0.69278",
+     "Brier": "0.24982",
+     "Accuracy at 0.5": "0.488"
     },
     {
-     "Model": "forest_d4",
-     "R2 vs zero": "1.61%",
-     "R2 vs training mean": "1.24%",
-     "Right direction": "60.2%"
+     "Model": "constant (training up share)",
+     "Sample": "test",
+     "AUC": "0.500",
+     "Log loss": "0.70041",
+     "Brier": "0.25361",
+     "Accuracy at 0.5": "0.492"
+    },
+    {
+     "Model": "constant 0.5 (added later)",
+     "Sample": "test",
+     "AUC": "0.500",
+     "Log loss": "0.69315",
+     "Brier": "0.25000",
+     "Accuracy at 0.5": "n/a"
+    },
+    {
+     "Model": "report features",
+     "Sample": "test",
+     "AUC": "0.454",
+     "Log loss": "0.69692",
+     "Brier": "0.25188",
+     "Accuracy at 0.5": "0.462"
+    },
+    {
+     "Model": "code features",
+     "Sample": "test",
+     "AUC": "0.467",
+     "Log loss": "0.69844",
+     "Brier": "0.25261",
+     "Accuracy at 0.5": "0.486"
+    },
+    {
+     "Model": "four features",
+     "Sample": "test",
+     "AUC": "0.467",
+     "Log loss": "0.69641",
+     "Brier": "0.25162",
+     "Accuracy at 0.5": "0.480"
     }
    ]
   },
-  "test": {
+  "thresholds_val": {
    "columns": [
-    "Model",
-    "R2 vs zero",
-    "R2 vs training mean",
-    "Right direction"
+    "Long above / short below",
+    "Trades",
+    "Share of days",
+    "Winning trades",
+    "Mean net per trade (bp)"
    ],
    "rows": [
     {
-     "Model": "zero",
-     "R2 vs zero": "0.00%",
-     "R2 vs training mean": "0.00%",
-     "Right direction": ""
+     "Long above / short below": "0.50 / 0.50",
+     "Trades": "502",
+     "Share of days": "100.0%",
+     "Winning trades": "40.4%",
+     "Mean net per trade (bp)": "-2.56"
     },
     {
-     "Model": "training mean",
-     "R2 vs zero": "0.00%",
-     "R2 vs training mean": "0.00%",
-     "Right direction": "55.9%"
+     "Long above / short below": "0.52 / 0.48",
+     "Trades": "38",
+     "Share of days": "7.6%",
+     "Winning trades": "44.7%",
+     "Mean net per trade (bp)": "-2.97"
     },
     {
-     "Model": "linear (first version)",
-     "R2 vs zero": "0.45%",
-     "R2 vs training mean": "0.46%",
-     "Right direction": "55.1%"
+     "Long above / short below": "0.55 / 0.45",
+     "Trades": "0",
+     "Share of days": "0.0%",
+     "Winning trades": "n/a",
+     "Mean net per trade (bp)": "n/a"
     },
     {
-     "Model": "ridge_0.1",
-     "R2 vs zero": "0.45%",
-     "R2 vs training mean": "0.46%",
-     "Right direction": "55.1%"
-    },
-    {
-     "Model": "ridge_1",
-     "R2 vs zero": "0.45%",
-     "R2 vs training mean": "0.46%",
-     "Right direction": "55.1%"
-    },
-    {
-     "Model": "ridge_10",
-     "R2 vs zero": "0.45%",
-     "R2 vs training mean": "0.46%",
-     "Right direction": "55.1%"
-    },
-    {
-     "Model": "ridge_100",
-     "R2 vs zero": "0.43%",
-     "R2 vs training mean": "0.43%",
-     "Right direction": "54.9%"
-    },
-    {
-     "Model": "ridge_1000",
-     "R2 vs zero": "0.28%",
-     "R2 vs training mean": "0.29%",
-     "Right direction": "55.7%"
-    },
-    {
-     "Model": "forest_d2",
-     "R2 vs zero": "1.14%",
-     "R2 vs training mean": "1.15%",
-     "Right direction": "55.7%"
-    },
-    {
-     "Model": "forest_d3",
-     "R2 vs zero": "1.16%",
-     "R2 vs training mean": "1.16%",
-     "Right direction": "54.3%"
-    },
-    {
-     "Model": "forest_d4",
-     "R2 vs zero": "1.14%",
-     "R2 vs training mean": "1.14%",
-     "Right direction": "55.1%"
+     "Long above / short below": "0.60 / 0.40",
+     "Trades": "0",
+     "Share of days": "0.0%",
+     "Winning trades": "n/a",
+     "Mean net per trade (bp)": "n/a"
     }
    ]
   },
-  "strategies": {
+  "strategy_test": {
    "columns": [
-    "Strategy",
-    "Total",
-    "Sharpe (a year)",
-    "Worst drawdown"
+    "Rule (test years)",
+    "Trades",
+    "Share of days",
+    "Winning trades",
+    "Mean net per trade (bp)",
+    "Total"
    ],
    "rows": [
     {
-     "Strategy": "forest_d4, threshold 0.00%",
-     "Total": "8.8%",
-     "Sharpe (a year)": "0.36",
-     "Worst drawdown": "-17.2%"
+     "Rule (test years)": "Report thresholds 0.60 / 0.40, stop, 1 bp a side",
+     "Trades": "1",
+     "Share of days": "0.2%",
+     "Winning trades": "0.0%",
+     "Mean net per trade (bp)": "-22.00",
+     "Total": "-0.22%"
     },
     {
-     "Strategy": "the same, sized down on turbulent mornings",
-     "Total": "-3.7%",
-     "Sharpe (a year)": "-0.18",
-     "Worst drawdown": "-12.7%"
+     "Rule (test years)": "Wider thresholds 0.52 / 0.48, stop, 1 bp a side",
+     "Trades": "50",
+     "Share of days": "10.0%",
+     "Winning trades": "34.0%",
+     "Mean net per trade (bp)": "-3.71",
+     "Total": "-1.85%"
     },
     {
-     "Strategy": "linear, +-0.15% (first version's rule)",
-     "Total": "0.3%",
-     "Sharpe (a year)": "0.19",
-     "Worst drawdown": "-0.5%"
+     "Rule (test years)": "Same trades, no stop",
+     "Trades": "50",
+     "Share of days": "10.0%",
+     "Winning trades": "36.0%",
+     "Mean net per trade (bp)": "-11.68",
+     "Total": "-5.73%"
     },
     {
-     "Strategy": "always long",
-     "Total": "-5.2%",
-     "Sharpe (a year)": "-0.11",
-     "Worst drawdown": "-18.8%"
+     "Rule (test years)": "Same trades, stop, no cost",
+     "Trades": "50",
+     "Share of days": "10.0%",
+     "Winning trades": "34.0%",
+     "Mean net per trade (bp)": "-1.71",
+     "Total": "-0.86%"
     },
     {
-     "Strategy": "forest_d4, no costs",
-     "Total": "20.2%",
-     "Sharpe (a year)": "0.71",
-     "Worst drawdown": "-15.9%"
+     "Rule (test years)": "Always long, no stop, 1 bp a side",
+     "Trades": "500",
+     "Share of days": "100.0%",
+     "Winning trades": "42.6%",
+     "Mean net per trade (bp)": "-2.78",
+     "Total": "-13.07%"
     },
     {
-     "Strategy": "always long, no costs",
-     "Total": "4.8%",
-     "Sharpe (a year)": "0.23",
-     "Worst drawdown": "-16.8%"
+     "Rule (test years)": "Always long, stop, 1 bp a side",
+     "Trades": "500",
+     "Share of days": "100.0%",
+     "Winning trades": "40.2%",
+     "Mean net per trade (bp)": "-2.58",
+     "Total": "-12.18%"
     }
    ]
   },
   "walk_forward": {
    "columns": [
     "Year",
-    "Linear R2",
-    "Forest R2",
-    "Linear rule",
-    "Forest rule",
-    "Always long"
+    "Days",
+    "AUC",
+    "Log loss saved vs constant (x1000)"
    ],
    "rows": [
     {
      "Year": "2019",
-     "Linear R2": "-1.04%",
-     "Forest R2": "-0.11%",
-     "Linear rule": "-0.1%",
-     "Forest rule": "-2.9%",
-     "Always long": "0.0%"
+     "Days": "252",
+     "AUC": "0.486",
+     "Log loss saved vs constant (x1000)": "-0.59"
     },
     {
      "Year": "2020",
-     "Linear R2": "-1.54%",
-     "Forest R2": "-0.06%",
-     "Linear rule": "-3.7%",
-     "Forest rule": "9.4%",
-     "Always long": "2.8%"
+     "Days": "250",
+     "AUC": "0.534",
+     "Log loss saved vs constant (x1000)": "-7.87"
     },
     {
      "Year": "2021",
-     "Linear R2": "-0.33%",
-     "Forest R2": "-4.27%",
-     "Linear rule": "-0.9%",
-     "Forest rule": "-6.7%",
-     "Always long": "1.4%"
+     "Days": "252",
+     "AUC": "0.445",
+     "Log loss saved vs constant (x1000)": "-7.87"
     },
     {
      "Year": "2022",
-     "Linear R2": "-0.87%",
-     "Forest R2": "-2.80%",
-     "Linear rule": "0.0%",
-     "Forest rule": "-9.1%",
-     "Always long": "-10.5%"
+     "Days": "251",
+     "AUC": "0.466",
+     "Log loss saved vs constant (x1000)": "+1.08"
     },
     {
      "Year": "2023",
-     "Linear R2": "0.67%",
-     "Forest R2": "2.00%",
-     "Linear rule": "0.0%",
-     "Forest rule": "30.2%",
-     "Always long": "27.0%"
+     "Days": "250",
+     "AUC": "0.491",
+     "Log loss saved vs constant (x1000)": "-10.50"
     },
     {
      "Year": "2024",
-     "Linear R2": "-0.72%",
-     "Forest R2": "1.05%",
-     "Linear rule": "0.4%",
-     "Forest rule": "11.3%",
-     "Always long": "-0.2%"
+     "Days": "252",
+     "AUC": "0.476",
+     "Log loss saved vs constant (x1000)": "-7.67"
     },
     {
      "Year": "2025",
-     "Linear R2": "0.60%",
-     "Forest R2": "1.22%",
-     "Linear rule": "-0.5%",
-     "Forest rule": "7.1%",
-     "Always long": "3.0%"
+     "Days": "250",
+     "AUC": "0.460",
+     "Log loss saved vs constant (x1000)": "+7.77"
     },
     {
      "Year": "2026",
-     "Linear R2": "0.14%",
-     "Forest R2": "0.89%",
-     "Linear rule": "0.5%",
-     "Forest rule": "8.9%",
-     "Always long": "-7.9%"
+     "Days": "250",
+     "AUC": "0.478",
+     "Log loss saved vs constant (x1000)": "+1.36"
+    }
+   ]
+  },
+  "example": {
+   "columns": [
+    "Quantity",
+    "Inputs on 17 February 2026",
+    "Value"
+   ],
+   "rows": [
+    {
+     "Quantity": "C(10:00), the 9:55 close",
+     "Inputs on 17 February 2026": "entry price",
+     "Value": "$678.61"
+    },
+    {
+     "Quantity": "F1 opening range position",
+     "Inputs on 17 February 2026": "C(10:00), 18-bar low and high",
+     "Value": "0.403"
+    },
+    {
+     "Quantity": "F2 EMA trend ratio",
+     "Inputs on 17 February 2026": "EMA(5) and EMA(20) of closes to 9:55",
+     "Value": "-0.00127"
+    },
+    {
+     "Quantity": "F3 relative volume surge",
+     "Inputs on 17 February 2026": "volume 9:45-9:55 over the 8:30-9:40 average",
+     "Value": "1.998"
+    },
+    {
+     "Quantity": "F4 price acceleration",
+     "Inputs on 17 February 2026": "C(10:00), C(9:50), C(9:40)",
+     "Value": "-0.00134"
+    },
+    {
+     "Quantity": "F5 volume-weighted price pressure",
+     "Inputs on 17 February 2026": "18 bars' close location and volume",
+     "Value": "-0.0405"
+    },
+    {
+     "Quantity": "Y",
+     "Inputs on 17 February 2026": "C(10:30) over C(10:00)",
+     "Value": "+0.441%"
+    },
+    {
+     "Quantity": "Y-hat, model fitted on every earlier day",
+     "Inputs on 17 February 2026": "2,539 days",
+     "Value": "0.495"
+    },
+    {
+     "Quantity": "Signal",
+     "Inputs on 17 February 2026": "long above 0.60, short below 0.40",
+     "Value": "NO TRADE"
     }
    ]
   },
   "claims": {
    "columns": [
     "Claim",
-    "What I expected",
+    "Text",
     "Blind",
     "Holds"
    ],
    "rows": [
     {
      "Claim": "c1",
-     "What I expected": "refitting the first version's model on its saved feature table reproduces its test-window result (+1.73% against -0.70% for always long) to the fourth decimal",
+     "Text": "the submitted code computes F5 as the overnight gap, not the report's volume-weighted price pressure",
      "Blind": "no",
      "Holds": "yes"
     },
     {
      "Claim": "c2",
-     "What I expected": "the volatility sizing overlay in the first report is not in the first version's code",
+     "Text": "the submitted code's Y ends at the close of the 10:30 bar (10:35 CST), five minutes after the report's Y",
      "Blind": "no",
      "Holds": "yes"
     },
     {
      "Claim": "c3",
-     "What I expected": "Alpaca and Yahoo 10:00 AM prices agree within 0.05% on every day of the 60-day overlap",
+     "Text": "the report's F5 equals Chaikin Money Flow over the 18 morning bars, up to the 0.0001 in the denominator (largest gap below 0.001 on the sample)",
+     "Blind": "no",
+     "Holds": "no"
+    },
+    {
+     "Claim": "c4",
+     "Text": "on Alpaca bars the submitted code's 17 February inputs come back with the entry price within 0.05% of $678.61, F1, F2 and F4 within 5% and F3 within 15% of the dashboard values",
      "Blind": "yes",
      "Holds": "yes"
     },
     {
-     "Claim": "c4",
-     "What I expected": "in the 60-day Yahoo window the exact X5 and the daily-open stand-in have a correlation above 0.8",
-     "Blind": "yes",
-     "Holds": "no"
-    },
-    {
      "Claim": "c5",
-     "What I expected": "the first version's fitted model, applied unchanged to the fresh Yahoo window, has an out-of-sample R-squared at or below zero",
+     "Text": "the submitted code run on Alpaca bars over the same window still says SHORT on 17 February (Y-hat below 0.40)",
      "Blind": "yes",
      "Holds": "yes"
     },
     {
      "Claim": "c6",
-     "What I expected": "random positions with the first version's number of trades beat its +1.73% in more than 10% of draws",
-     "Blind": "yes",
+     "Text": "under the report's rules (exit at 10:30 or at the 0.20% stop) the 17 February short loses money",
+     "Blind": "no",
      "Holds": "yes"
     },
     {
      "Claim": "c7",
-     "What I expected": "on 2025-2026 the model chosen on validation has an out-of-sample R-squared against zero below 0.5%",
+     "Text": "on 2025-2026 the report's model has an AUC below 0.53",
      "Blind": "yes",
-     "Holds": "no"
+     "Holds": "yes"
     },
     {
      "Claim": "c8",
-     "What I expected": "on 2025-2026 the chosen strategy after costs earns less than holding QQQ long from 10:00 AM to the close every day",
+     "Text": "on 2025-2026 the report's 0.60 / 0.40 thresholds trade on fewer than 20% of days",
      "Blind": "yes",
-     "Holds": "no"
+     "Holds": "yes"
     },
     {
      "Claim": "c9",
-     "What I expected": "on QQQ 2016-2026 the first half-hour return predicts the last half hour with a positive slope and a HAC t-statistic above 2",
+     "Text": "on 2025-2026 the report's strategy earns a mean net return per trade at or below zero after 1 bp a side",
+     "Blind": "yes",
+     "Holds": "yes"
+    },
+    {
+     "Claim": "c10",
+     "Text": "on 2025-2026 the 0.20% stop lowers the strategy's mean return per trade against holding to 10:30",
      "Blind": "yes",
      "Holds": "no"
-    }
-   ]
-  },
-  "checks": {
-   "columns": [
-    "Check",
-    "Result"
-   ],
-   "rows": [
-    {
-     "Check": "First version refitted on its saved table",
-     "Result": "Y-hat gap 2e-16, 0 position differences"
     },
     {
-     "Check": "Alpaca against Yahoo, 10:00 price",
-     "Result": "largest gap 0.022% over 37 days"
-    },
-    {
-     "Check": "Alpaca against Yahoo, closing price",
-     "Result": "largest gap 0.022%"
-    },
-    {
-     "Check": "Alpaca against Yahoo, X1 to X4",
-     "Result": "X1 0.995, X2 0.998, X3 0.986, X4 1.000"
-    },
-    {
-     "Check": "Exact X5 against the daily-open stand-in",
-     "Result": "correlation 0.72"
+     "Claim": "c11",
+     "Text": "on 2023-2024 F5 adds less than 0.005 to the AUC of the model with F1 to F4 alone",
+     "Blind": "yes",
+     "Holds": "yes"
     }
    ]
   }

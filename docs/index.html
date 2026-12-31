@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close?</title>
-<meta name="description" content="A 10:00 AM QQQ trading model from 5-minute bars: Y and five features on 17 February 2026, the first version's 14-day result tested against luck, linear, ridge and random-forest models on 2016-2026 with a train, validation and test split, costs and a walk-forward.">
+<title>Can five features known at 10:00 AM CST tell whether SPY rises over the next 30 minutes?</title>
+<meta name="description" content="My FTEC 6V96 SPY trading model rebuilt after submission: the report's five features on 17 February 2026, the submitted script checked against the report, and a logistic regression tested on 2016-2026 with a train, validation and test split, the report's stop, costs and a walk-forward.">
 <!-- Generated from docs/index.template.html by tools/render.py. Every number comes from reports/results.json. -->
 <style>
   :root { --ink: #191919; --ink2: #666666; --accent: #1d5fb0; --deep: #0f2f57; --card: #f3f6fa; --line: #dde3ea; --bg: #ffffff; }
@@ -51,92 +51,99 @@
 <body>
 <header class="hero">
   <div class="wrap">
-    <h1>Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close?</h1>
-    <p class="lead">A FinTech homework on designing a trading model from 5-minute bars, rebuilt from my first Python
-      version: the brief's formulas filled in for 17 February 2026, and the model tested on
-      2,726 days instead of 14.</p>
+    <h1>Can five features known at 10:00 AM CST tell whether SPY rises over the next 30 minutes?</h1>
+    <p class="lead">My FinTech homework on designing a trading model from 5-minute bars, rebuilt after submission: the
+      report's formulas computed for 17 February 2026, the submitted script checked against the report, and the model
+      tested on 2,759 days instead of 31.</p>
     <div class="btns">
       <a class="btn primary" href="#results">See the results</a>
       <a class="btn ghost" href="https://github.com/ShubhamOzza/ftec-intraday-feature-engineering-trading-model">Code on GitHub</a>
-      <a class="btn ghost" href="https://github.com/ShubhamOzza/ftec-intraday-feature-engineering-trading-model/blob/main/notebooks/QQQ_10AM_Model.ipynb">Read the notebook</a>
+      <a class="btn ghost" href="https://github.com/ShubhamOzza/ftec-intraday-feature-engineering-trading-model/blob/main/notebooks/SPY_10AM_Model.ipynb">Read the notebook</a>
     </div>
-    <div class="meta">Shubham Oza · MS FinTech, UT Dallas · data: Alpaca (SIP 5-minute bars) and Yahoo Finance</div>
+    <div class="meta">Shubham Oza · MS FinTech, UT Dallas · data: Alpaca (SIP 5-minute bars)</div>
   </div>
 </header>
 <nav class="toc"><div class="wrap">
-  <a href="#results">Results</a><a href="#feb17">17 February 2026</a><a href="#first">The first version</a>
-  <a href="#models">Models</a><a href="#test">2025-2026</a><a href="#walk">Walk-forward</a>
+  <a href="#results">Results</a><a href="#feb17">17 February 2026</a><a href="#script">The script</a>
+  <a href="#features">Features</a><a href="#models">Models</a><a href="#test">Strategy</a><a href="#walk">Walk-forward</a>
   <a href="#claims">Claims</a><a href="#limits">Limits</a>
 </div></nav>
 <main class="wrap">
 <section id="results">
-  <h2>A small, recent signal that trading cannot tell from luck</h2>
-  <p class="sub">The first version's 14-day profit is within the random range and its model fails on later days. On
-    ten years of bars a shallow random forest forecasts the afternoon slightly better than zero, mostly from the
-    opening range return, and only from 2023 on.</p>
+  <h2>No information about the next half hour</h2>
+  <p class="sub">The report's logistic regression on its five features, fitted on 2016-2022, C chosen on 2023-2024,
+    scored once on 2025-2026.</p>
   <div class="stats">
-    <div class="stat"><div class="n">1.14%</div><div class="l">R-squared against zero, 2025-2026</div><div class="s">forest_d4, chosen on 2023-2024; the linear model 0.45%</div></div>
-    <div class="stat"><div class="n">+8.8%</div><div class="l">forest rule after costs, 2025-2026</div><div class="s">always long -5.2%; without 9 April 2025, -2.7%</div></div>
-    <div class="stat"><div class="n">15%</div><div class="l">of shuffled positions do as well</div><div class="s">the forest's own long, short and flat days in random order</div></div>
+    <div class="stat"><div class="n">0.454</div><div class="l">AUC on 2025-2026</div><div class="s">0.5 is a coin; z -1.8</div></div>
+    <div class="stat"><div class="n">1</div><div class="l">trades in 500 test days</div><div class="s">at the report's 0.60 / 0.40 thresholds; Y-hat stays between 0.38 and 0.57</div></div>
+    <div class="stat"><div class="n">-3.7 bp</div><div class="l">mean per trade after costs</div><div class="s">50 trades at 0.52 / 0.48; random days do as well 71% of the time</div></div>
   </div>
-  <div class="scroll"><table><thead><tr><th>Strategy</th><th>Total</th><th>Sharpe (a year)</th><th>Worst drawdown</th></tr></thead><tbody><tr><td>forest_d4, threshold 0.00%</td><td>8.8%</td><td>0.36</td><td>-17.2%</td></tr><tr><td>the same, sized down on turbulent mornings</td><td>-3.7%</td><td>-0.18</td><td>-12.7%</td></tr><tr><td>linear, +-0.15% (first version&#x27;s rule)</td><td>0.3%</td><td>0.19</td><td>-0.5%</td></tr><tr><td>always long</td><td>-5.2%</td><td>-0.11</td><td>-18.8%</td></tr><tr><td>forest_d4, no costs</td><td>20.2%</td><td>0.71</td><td>-15.9%</td></tr><tr><td>always long, no costs</td><td>4.8%</td><td>0.23</td><td>-16.8%</td></tr></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Model</th><th>Sample</th><th>AUC</th><th>Log loss</th><th>Brier</th><th>Accuracy at 0.5</th></tr></thead><tbody><tr><td>constant (training up share)</td><td>train</td><td>0.500</td><td>0.68759</td><td>0.24723</td><td>0.553</td></tr><tr><td>constant 0.5 (added later)</td><td>train</td><td>0.500</td><td>0.69315</td><td>0.25000</td><td>n/a</td></tr><tr><td>report features</td><td>train</td><td>0.513</td><td>0.69233</td><td>0.24959</td><td>0.508</td></tr><tr><td>code features</td><td>train</td><td>0.514</td><td>0.69228</td><td>0.24957</td><td>0.511</td></tr><tr><td>four features</td><td>train</td><td>0.513</td><td>0.69241</td><td>0.24963</td><td>0.515</td></tr><tr><td>constant (training up share)</td><td>validation</td><td>0.500</td><td>0.68483</td><td>0.24585</td><td>0.566</td></tr><tr><td>constant 0.5 (added later)</td><td>validation</td><td>0.500</td><td>0.69315</td><td>0.25000</td><td>n/a</td></tr><tr><td>report features</td><td>validation</td><td>0.484</td><td>0.69362</td><td>0.25024</td><td>0.478</td></tr><tr><td>code features</td><td>validation</td><td>0.492</td><td>0.69321</td><td>0.25003</td><td>0.474</td></tr><tr><td>four features</td><td>validation</td><td>0.503</td><td>0.69278</td><td>0.24982</td><td>0.488</td></tr><tr><td>constant (training up share)</td><td>test</td><td>0.500</td><td>0.70041</td><td>0.25361</td><td>0.492</td></tr><tr><td>constant 0.5 (added later)</td><td>test</td><td>0.500</td><td>0.69315</td><td>0.25000</td><td>n/a</td></tr><tr><td>report features</td><td>test</td><td>0.454</td><td>0.69692</td><td>0.25188</td><td>0.462</td></tr><tr><td>code features</td><td>test</td><td>0.467</td><td>0.69844</td><td>0.25261</td><td>0.486</td></tr><tr><td>four features</td><td>test</td><td>0.467</td><td>0.69641</td><td>0.25162</td><td>0.480</td></tr></tbody></table></div>
 </section>
 <section id="feb17">
-  <h2>Y and the five features on 17 February 2026</h2>
-  <p class="sub">QQQ was $596.95 at 10:00 and closed at $601.20. The
-    shaded window is where X1, X2 and X4 come from; X3 uses the same window's volume and X5 the VIX.</p>
-  <figure><img src="figures/fig2_example_day.png" alt="QQQ 5-minute prices on 17 February 2026 with the 8:30 to 10:00 window shaded and the entry and close marked"></figure>
-  <div class="scroll"><table><thead><tr><th>Variable</th><th>Inputs on 17 February 2026</th><th>Value</th></tr></thead><tbody><tr><td>Y</td><td>P(10:00) = 596.95, close = 601.20</td><td>0.712%</td></tr><tr><td>X1</td><td>P(8:30) = 598.40, P(10:00) = 596.95</td><td>-0.242%</td></tr><tr><td>X2</td><td>sd of 18 five-minute returns</td><td>0.285%</td></tr><tr><td>X3</td><td>22.60M shares against a 10-day mean of 22.83M</td><td>0.990</td></tr><tr><td>X4</td><td>mean gain 0.597, mean loss 0.701, RS = 0.851</td><td>46.0</td></tr><tr><td>X5</td><td>VIX open 21.74, 20-day mean 17.86, sd 1.84</td><td>2.11</td></tr><tr><td>Y-hat, linear</td><td>first version&#x27;s model fitted on 2,507 earlier days</td><td>0.069%</td></tr><tr><td>Y-hat, forest_d4</td><td>the chosen model fitted on the same days</td><td>0.146%</td></tr></tbody></table></div>
+  <h2>17 February 2026 by the report's formulas</h2>
+  <p class="sub">SPY was $678.61 at 10:00 and $681.60 at 10:30, so Y was
+    +0.441%. The submitted script said SHORT; the short's 0.20% stop at
+    $679.97 was hit, so the trade returned -0.20%. Fitted on
+    every earlier day, the model gives a Y-hat of 0.495: no trade.</p>
+  <figure><img src="figures/fig1_example_day.png" alt="SPY 5-minute bars on 17 February 2026 from 8:30 to 10:30 with the morning range shaded, the 10:00 entry, the short's stop and the 10:30 price"></figure>
+  <div class="scroll"><table><thead><tr><th>Quantity</th><th>Inputs on 17 February 2026</th><th>Value</th></tr></thead><tbody><tr><td>C(10:00), the 9:55 close</td><td>entry price</td><td>$678.61</td></tr><tr><td>F1 opening range position</td><td>C(10:00), 18-bar low and high</td><td>0.403</td></tr><tr><td>F2 EMA trend ratio</td><td>EMA(5) and EMA(20) of closes to 9:55</td><td>-0.00127</td></tr><tr><td>F3 relative volume surge</td><td>volume 9:45-9:55 over the 8:30-9:40 average</td><td>1.998</td></tr><tr><td>F4 price acceleration</td><td>C(10:00), C(9:50), C(9:40)</td><td>-0.00134</td></tr><tr><td>F5 volume-weighted price pressure</td><td>18 bars&#x27; close location and volume</td><td>-0.0405</td></tr><tr><td>Y</td><td>C(10:30) over C(10:00)</td><td>+0.441%</td></tr><tr><td>Y-hat, model fitted on every earlier day</td><td>2,539 days</td><td>0.495</td></tr><tr><td>Signal</td><td>long above 0.60, short below 0.40</td><td>NO TRADE</td></tr></tbody></table></div>
 </section>
-<section id="first">
-  <h2>The first version's 14 days</h2>
-  <p class="sub">Refitted on its saved table, it gives back +1.73% against
-    -0.70%. Random positions with the same number of trades do as well
-    13% of the time, and the frozen model scores
-    -24% against zero on 37 later days.</p>
-  <figure><img src="figures/fig1_first_window.png" alt="The first version's test-window equity curve and the distribution of random-position returns"></figure>
-  <div class="scroll"><table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody><tr><td>First version refitted on its saved table</td><td>Y-hat gap 2e-16, 0 position differences</td></tr><tr><td>Alpaca against Yahoo, 10:00 price</td><td>largest gap 0.022% over 37 days</td></tr><tr><td>Alpaca against Yahoo, closing price</td><td>largest gap 0.022%</td></tr><tr><td>Alpaca against Yahoo, X1 to X4</td><td>X1 0.995, X2 0.998, X3 0.986, X4 1.000</td></tr><tr><td>Exact X5 against the daily-open stand-in</td><td>correlation 0.72</td></tr></tbody></table></div>
+<section id="script">
+  <h2>The submitted script, against the report</h2>
+  <p class="sub">The script's F5 is the overnight gap, not the report's volume-weighted price pressure (correlation
+    -0.005), and its Y ends at 10:35. The report's F5 is Chaikin Money Flow (correlation
+    0.999999). Rerun unchanged on Alpaca bars, the script reproduces the submitted 17 February
+    inputs and still says SHORT.</p>
+  <div class="scroll"><table><thead><tr><th>Quantity</th><th>Submitted dashboard (Yahoo)</th><th>Script rerun on Alpaca bars</th></tr></thead><tbody><tr><td>Training days</td><td>31</td><td>33</td></tr><tr><td>Cross-validated accuracy, mean of 5 folds</td><td>0.480</td><td>0.480</td></tr><tr><td>Trades in the in-sample backtest</td><td>19</td><td>20</td></tr><tr><td>17 Feb entry price (9:55 close)</td><td>$678.61</td><td>$678.61</td></tr><tr><td>F1 opening range position</td><td>0.403</td><td>0.403</td></tr><tr><td>F2 EMA ratio</td><td>-0.00112</td><td>-0.00113</td></tr><tr><td>F3 volume surge</td><td>0.625</td><td>0.666</td></tr><tr><td>F4 acceleration</td><td>-0.00132</td><td>-0.00134</td></tr><tr><td>F5 as coded (overnight gap, %)</td><td>not readable</td><td>-0.222</td></tr><tr><td>Y-hat</td><td>0.2792</td><td>0.2669</td></tr><tr><td>Signal</td><td>SHORT</td><td>SHORT</td></tr><tr><td>Y as coded (10:00 to 10:35)</td><td>+0.461%</td><td>+0.461%</td></tr></tbody></table></div>
+</section>
+<section id="features">
+  <h2>No feature sorts the days</h2>
+  <p class="sub">On the training years each feature alone has an AUC between 0.499 and
+    0.507. F1 correlates 0.67 with F2 and 0.62
+    with F5.</p>
+  <figure><img src="figures/fig2_feature_bins.png" alt="Share of up days by quintile of each feature on 2016-2022, all close to the base rate"></figure>
+  <div class="scroll"><table><thead><tr><th>Feature</th><th>Mean</th><th>SD</th><th>Min</th><th>Median</th><th>Max</th><th>AUC alone</th></tr></thead><tbody><tr><td>F1 opening range position</td><td>0.5405</td><td>0.3022</td><td>0.0000</td><td>0.5730</td><td>1.0000</td><td>0.500</td></tr><tr><td>F2 EMA trend ratio</td><td>0.0001</td><td>0.0020</td><td>-0.0094</td><td>0.0002</td><td>0.0108</td><td>0.503</td></tr><tr><td>F3 relative volume surge</td><td>2.2321</td><td>1.0229</td><td>0.5791</td><td>2.0283</td><td>18.9546</td><td>0.507</td></tr><tr><td>F4 price acceleration</td><td>-0.0001</td><td>0.0020</td><td>-0.0114</td><td>-0.0001</td><td>0.0143</td><td>0.499</td></tr><tr><td>F5 volume-weighted price pressure</td><td>0.0133</td><td>0.1586</td><td>-0.5893</td><td>0.0156</td><td>0.4556</td><td>0.499</td></tr><tr><td>gap overnight gap</td><td>0.0405</td><td>0.7072</td><td>-7.0577</td><td>0.0565</td><td>6.0419</td><td>0.501</td></tr></tbody></table></div>
 </section>
 <section id="models">
-  <h2>Choosing a model on 2023-2024</h2>
-  <p class="sub">Linear and ridge models do no better than zero. The forests do, and shuffling the opening range
-    return removes most of the chosen forest's score.</p>
-  <figure><img src="figures/fig4_validation.png" alt="Validation R-squared against zero for each candidate model"></figure>
-  <div class="scroll"><table><thead><tr><th>Model</th><th>R2 vs zero</th><th>R2 vs training mean</th><th>Right direction</th></tr></thead><tbody><tr><td>zero</td><td>0.00%</td><td>-0.38%</td><td></td></tr><tr><td>training mean</td><td>0.38%</td><td>0.00%</td><td>57.6%</td></tr><tr><td>linear (first version)</td><td>-0.02%</td><td>-0.41%</td><td>55.0%</td></tr><tr><td>ridge_0.1</td><td>-0.02%</td><td>-0.41%</td><td>55.0%</td></tr><tr><td>ridge_1</td><td>-0.02%</td><td>-0.41%</td><td>55.0%</td></tr><tr><td>ridge_10</td><td>-0.01%</td><td>-0.40%</td><td>55.2%</td></tr><tr><td>ridge_100</td><td>0.06%</td><td>-0.33%</td><td>53.8%</td></tr><tr><td>ridge_1000</td><td>0.27%</td><td>-0.11%</td><td>58.2%</td></tr><tr><td>forest_d2</td><td>1.18%</td><td>0.80%</td><td>58.8%</td></tr><tr><td>forest_d3</td><td>1.41%</td><td>1.04%</td><td>59.6%</td></tr><tr><td>forest_d4</td><td>1.61%</td><td>1.24%</td><td>60.2%</td></tr></tbody></table></div>
+  <h2>Y-hat stays near 0.5</h2>
+  <p class="sub">Balanced class weights centre Y-hat on 0.5. On the test years it ranges from
+    0.380 to 0.573, and within that band a higher
+    Y-hat does not mean more up days.</p>
+  <figure><img src="figures/fig3_calibration.png" alt="Histogram of test-year Y-hat between the 0.40 and 0.60 thresholds, and observed up share by decile of Y-hat"></figure>
 </section>
 <section id="test">
-  <h2>The test years, used once</h2>
-  <p class="sub">The forest's daily gap to always long has a t-statistic of 0.94. On
-    2025-04-09 QQQ rose 11.9% after 10:00 and the forest was long.</p>
-  <figure><img src="figures/fig5_test_equity.png" alt="Cumulative return on 2025-2026 for the forest rule, the first version's rule and always long"></figure>
-  <div class="scroll"><table><thead><tr><th>Model</th><th>R2 vs zero</th><th>R2 vs training mean</th><th>Right direction</th></tr></thead><tbody><tr><td>zero</td><td>0.00%</td><td>0.00%</td><td></td></tr><tr><td>training mean</td><td>0.00%</td><td>0.00%</td><td>55.9%</td></tr><tr><td>linear (first version)</td><td>0.45%</td><td>0.46%</td><td>55.1%</td></tr><tr><td>ridge_0.1</td><td>0.45%</td><td>0.46%</td><td>55.1%</td></tr><tr><td>ridge_1</td><td>0.45%</td><td>0.46%</td><td>55.1%</td></tr><tr><td>ridge_10</td><td>0.45%</td><td>0.46%</td><td>55.1%</td></tr><tr><td>ridge_100</td><td>0.43%</td><td>0.43%</td><td>54.9%</td></tr><tr><td>ridge_1000</td><td>0.28%</td><td>0.29%</td><td>55.7%</td></tr><tr><td>forest_d2</td><td>1.14%</td><td>1.15%</td><td>55.7%</td></tr><tr><td>forest_d3</td><td>1.16%</td><td>1.16%</td><td>54.3%</td></tr><tr><td>forest_d4</td><td>1.14%</td><td>1.14%</td><td>55.1%</td></tr></tbody></table></div>
+  <h2>The strategy on 2025-2026</h2>
+  <p class="sub">The report's thresholds traded 1 day, so a rule written
+    before the run moved the test to 0.52 / 0.48. The stop
+    helped those trades by +8.0 bp each; always long lost
+    -13.1%.</p>
+  <figure><img src="figures/fig4_test_strategy.png" alt="Cumulative net return of the model and always long on 2025-2026, and the model's mean per trade among random placements"></figure>
+  <div class="scroll"><table><thead><tr><th>Rule (test years)</th><th>Trades</th><th>Share of days</th><th>Winning trades</th><th>Mean net per trade (bp)</th><th>Total</th></tr></thead><tbody><tr><td>Report thresholds 0.60 / 0.40, stop, 1 bp a side</td><td>1</td><td>0.2%</td><td>0.0%</td><td>-22.00</td><td>-0.22%</td></tr><tr><td>Wider thresholds 0.52 / 0.48, stop, 1 bp a side</td><td>50</td><td>10.0%</td><td>34.0%</td><td>-3.71</td><td>-1.85%</td></tr><tr><td>Same trades, no stop</td><td>50</td><td>10.0%</td><td>36.0%</td><td>-11.68</td><td>-5.73%</td></tr><tr><td>Same trades, stop, no cost</td><td>50</td><td>10.0%</td><td>34.0%</td><td>-1.71</td><td>-0.86%</td></tr><tr><td>Always long, no stop, 1 bp a side</td><td>500</td><td>100.0%</td><td>42.6%</td><td>-2.78</td><td>-13.07%</td></tr><tr><td>Always long, stop, 1 bp a side</td><td>500</td><td>100.0%</td><td>40.2%</td><td>-2.58</td><td>-12.18%</td></tr></tbody></table></div>
 </section>
 <section id="walk">
   <h2>Refitted every January</h2>
-  <p class="sub">The forest beats zero in 4 of
-    8 years, all from 2023; the linear model in
-    3.</p>
-  <figure><img src="figures/fig6_walk_forward.png" alt="Walk-forward R-squared by year for the linear model and the forest"></figure>
-  <div class="scroll"><table><thead><tr><th>Year</th><th>Linear R2</th><th>Forest R2</th><th>Linear rule</th><th>Forest rule</th><th>Always long</th></tr></thead><tbody><tr><td>2019</td><td>-1.04%</td><td>-0.11%</td><td>-0.1%</td><td>-2.9%</td><td>0.0%</td></tr><tr><td>2020</td><td>-1.54%</td><td>-0.06%</td><td>-3.7%</td><td>9.4%</td><td>2.8%</td></tr><tr><td>2021</td><td>-0.33%</td><td>-4.27%</td><td>-0.9%</td><td>-6.7%</td><td>1.4%</td></tr><tr><td>2022</td><td>-0.87%</td><td>-2.80%</td><td>0.0%</td><td>-9.1%</td><td>-10.5%</td></tr><tr><td>2023</td><td>0.67%</td><td>2.00%</td><td>0.0%</td><td>30.2%</td><td>27.0%</td></tr><tr><td>2024</td><td>-0.72%</td><td>1.05%</td><td>0.4%</td><td>11.3%</td><td>-0.2%</td></tr><tr><td>2025</td><td>0.60%</td><td>1.22%</td><td>-0.5%</td><td>7.1%</td><td>3.0%</td></tr><tr><td>2026</td><td>0.14%</td><td>0.89%</td><td>0.5%</td><td>8.9%</td><td>-7.9%</td></tr></tbody></table></div>
+  <p class="sub">The AUC is above 0.5 in 1 of 8
+    years; pooled over 2,007 days it is 0.477.</p>
+  <figure><img src="figures/fig5_walk_forward.png" alt="Walk-forward AUC by year from 2019 to 2026 around the 0.5 line"></figure>
+  <div class="scroll"><table><thead><tr><th>Year</th><th>Days</th><th>AUC</th><th>Log loss saved vs constant (x1000)</th></tr></thead><tbody><tr><td>2019</td><td>252</td><td>0.486</td><td>-0.59</td></tr><tr><td>2020</td><td>250</td><td>0.534</td><td>-7.87</td></tr><tr><td>2021</td><td>252</td><td>0.445</td><td>-7.87</td></tr><tr><td>2022</td><td>251</td><td>0.466</td><td>+1.08</td></tr><tr><td>2023</td><td>250</td><td>0.491</td><td>-10.50</td></tr><tr><td>2024</td><td>252</td><td>0.476</td><td>-7.67</td></tr><tr><td>2025</td><td>250</td><td>0.460</td><td>+7.77</td></tr><tr><td>2026</td><td>250</td><td>0.478</td><td>+1.36</td></tr></tbody></table></div>
 </section>
 <section id="claims">
   <h2>Claims written down first</h2>
-  <p class="sub">5 of 9 hold, 3 of the
-    7 blind ones. "Blind" means my first version had not already shown me the answer.</p>
-  <div class="scroll"><table><thead><tr><th>Claim</th><th>What I expected</th><th>Blind</th><th>Holds</th></tr></thead><tbody><tr><td>c1</td><td>refitting the first version&#x27;s model on its saved feature table reproduces its test-window result (+1.73% against -0.70% for always long) to the fourth decimal</td><td>no</td><td>yes</td></tr><tr><td>c2</td><td>the volatility sizing overlay in the first report is not in the first version&#x27;s code</td><td>no</td><td>yes</td></tr><tr><td>c3</td><td>Alpaca and Yahoo 10:00 AM prices agree within 0.05% on every day of the 60-day overlap</td><td>yes</td><td>yes</td></tr><tr><td>c4</td><td>in the 60-day Yahoo window the exact X5 and the daily-open stand-in have a correlation above 0.8</td><td>yes</td><td>no</td></tr><tr><td>c5</td><td>the first version&#x27;s fitted model, applied unchanged to the fresh Yahoo window, has an out-of-sample R-squared at or below zero</td><td>yes</td><td>yes</td></tr><tr><td>c6</td><td>random positions with the first version&#x27;s number of trades beat its +1.73% in more than 10% of draws</td><td>yes</td><td>yes</td></tr><tr><td>c7</td><td>on 2025-2026 the model chosen on validation has an out-of-sample R-squared against zero below 0.5%</td><td>yes</td><td>no</td></tr><tr><td>c8</td><td>on 2025-2026 the chosen strategy after costs earns less than holding QQQ long from 10:00 AM to the close every day</td><td>yes</td><td>no</td></tr><tr><td>c9</td><td>on QQQ 2016-2026 the first half-hour return predicts the last half hour with a positive slope and a HAC t-statistic above 2</td><td>yes</td><td>no</td></tr></tbody></table></div>
+  <p class="sub">9 of 11 hold, 6 of the
+    7 blind ones. "Blind" means the submitted files had not already shown me the answer.</p>
+  <div class="scroll"><table><thead><tr><th>Claim</th><th>Text</th><th>Blind</th><th>Holds</th></tr></thead><tbody><tr><td>c1</td><td>the submitted code computes F5 as the overnight gap, not the report&#x27;s volume-weighted price pressure</td><td>no</td><td>yes</td></tr><tr><td>c2</td><td>the submitted code&#x27;s Y ends at the close of the 10:30 bar (10:35 CST), five minutes after the report&#x27;s Y</td><td>no</td><td>yes</td></tr><tr><td>c3</td><td>the report&#x27;s F5 equals Chaikin Money Flow over the 18 morning bars, up to the 0.0001 in the denominator (largest gap below 0.001 on the sample)</td><td>no</td><td>no</td></tr><tr><td>c4</td><td>on Alpaca bars the submitted code&#x27;s 17 February inputs come back with the entry price within 0.05% of $678.61, F1, F2 and F4 within 5% and F3 within 15% of the dashboard values</td><td>yes</td><td>yes</td></tr><tr><td>c5</td><td>the submitted code run on Alpaca bars over the same window still says SHORT on 17 February (Y-hat below 0.40)</td><td>yes</td><td>yes</td></tr><tr><td>c6</td><td>under the report&#x27;s rules (exit at 10:30 or at the 0.20% stop) the 17 February short loses money</td><td>no</td><td>yes</td></tr><tr><td>c7</td><td>on 2025-2026 the report&#x27;s model has an AUC below 0.53</td><td>yes</td><td>yes</td></tr><tr><td>c8</td><td>on 2025-2026 the report&#x27;s 0.60 / 0.40 thresholds trade on fewer than 20% of days</td><td>yes</td><td>yes</td></tr><tr><td>c9</td><td>on 2025-2026 the report&#x27;s strategy earns a mean net return per trade at or below zero after 1 bp a side</td><td>yes</td><td>yes</td></tr><tr><td>c10</td><td>on 2025-2026 the 0.20% stop lowers the strategy&#x27;s mean return per trade against holding to 10:30</td><td>yes</td><td>no</td></tr><tr><td>c11</td><td>on 2023-2024 F5 adds less than 0.005 to the AUC of the model with F1 to F4 alone</td><td>yes</td><td>yes</td></tr></tbody></table></div>
 </section>
 <section id="limits">
   <h2>Limits</h2>
-  <p class="sub">X5 in the long sample uses the VIX's daily open, which correlates
-    0.72 with its 10:00 value. Fills at the exact 10:00 open and the close are
-    optimistic, and the cost of 1 bp a side has no market impact or borrowing cost.
-    Two test years include one very large day.</p>
+  <p class="sub">Fills at bar closes, a touched stop filled at the stop price, and 1
+    bp a side with no market impact or borrowing cost. The stop's benefit rests on 50
+    trades.</p>
 </section>
 <section id="references">
   <h2>References</h2>
-  <p class="sub">Campbell and Thompson (2008), Review of Financial Studies 21(4). Gao, Han, Li and Zhou (2018),
-    Journal of Financial Economics 129(2). Newey and West (1987), Econometrica 55(3). Shah (2023), A Hands-On
-    Introduction to Machine Learning. The full list is in the notebook.</p>
+  <p class="sub">Machine Learning for Business, FTEC 6V96 class notes (Chapters 7, 10 and 15). Hanley and McNeil
+    (1982), Radiology 143(1). The full list is in the notebook.</p>
 </section>
 </main>
 <footer><div class="wrap">Every number on this page is rendered from reports/results.json. Shubham Oza, MS FinTech, UT Dallas.</div></footer>

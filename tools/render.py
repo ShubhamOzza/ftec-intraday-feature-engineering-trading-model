@@ -25,7 +25,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PAIRS = [("README.template.md", "README.md"), ("docs/index.template.html", "docs/index.html")]
+PAIRS = [("README.template.md", "README.md"), ("docs/index.template.html", "docs/index.html"),
+         ("MODEL_CARD.template.md", "MODEL_CARD.md")]
 TOKEN = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
 
 

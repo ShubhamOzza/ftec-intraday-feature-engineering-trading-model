@@ -1,6 +1,6 @@
-"""Write notebooks/QQQ_10AM_Model.ipynb (executed afterwards with nbconvert).
+"""Write notebooks/SPY_10AM_Model.ipynb (executed afterwards with nbconvert).
 
-Every feature, model and backtest runs live from the cached data in data/. Numbers in the prose are {{tokens}} filled
+Every feature, model and backtest runs live from the cached bars in data/. Numbers in the prose are {{tokens}} filled
 from reports/results.json, paper/targets.json and config.yaml by tools/render.py, so no result is typed by hand; check
 cells confirm the live numbers equal the stored ones.
 
@@ -19,50 +19,49 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from render import load_context, render_text  # noqa: E402
 
-OUT = ROOT / "notebooks" / "QQQ_10AM_Model.ipynb"
+OUT = ROOT / "notebooks" / "SPY_10AM_Model.ipynb"
 
 CELLS = [
-("md", """# Can five features known at 10:00 AM CST predict QQQ's return from 10:00 AM to the close?
+("md", """# Can five features known at 10:00 AM CST tell whether SPY rises over the next 30 minutes?
 
 Assignment 3 of FTEC 6V96 (UT Dallas MS FinTech, Spring 2026) asks for an algorithmic trading model that decides at
-10:00 AM CST from 5-minute data. The report has to define the target Y, five features and the forecast Y-hat in plain
-English, give each formula as of 17 February 2026, and turn the forecast into a trading strategy. My first version
-did this on the 39 days of 5-minute bars that Yahoo Finance still served in August 2026, and left the 17 February
-formulas without numbers because that day was outside Yahoo's 60-day window. This notebook keeps its five features,
-fills in the real numbers for 17 February 2026, and tests the model on ten years of bars instead of 14 days.
+10:00 AM CST from 5-minute data: a target Y, five features and a forecast Y-hat, each in plain English with its formula
+as of 17 February 2026, and a trading strategy built on the forecast. I submitted a SPY model on 23 February 2026. Its
+report and the script I ran are unchanged in `original_python/`. This notebook rebuilds that model from the report's
+own formulas on {{results.data.table.n_days:,}} days of consolidated 5-minute bars, checks the script against the
+report, and tests the model the way the class notes test any classifier: a training sample, an in-time validation
+sample and an out-of-time test sample.
 
-Short version. The first version's 14-day win does not survive. Random positions do as well in
-{{results.first_version.random.share_at_least:.0%}} of draws, and its fitted model, frozen and applied to
-{{results.yahoo_window.n_days}} later days that Yahoo still serves, does worse than forecasting zero. On 2016-2026 the linear model
-finds almost nothing. A shallow random forest on the same five features does beat a zero forecast on the validation
-years and again on the test years 2025-2026, mostly through the opening range return, but its trading rule's margin
-over always long is within what luck produces.
+The answer is no. The script and the report describe two different models, and neither one finds anything. On
+2025-2026 the report's model ranks up days below a coin toss (AUC {{results.model.report_test.auc:.3f}}), its Y-hat
+almost never leaves the band between 0.40 and 0.60, and the trades it does make lose money after costs.
 
 Main results.
 
-* On 17 February 2026 QQQ was ${{results.example.p18:.2f}} at 10:00 and closed at ${{results.example.close:.2f}}, so
-  Y was {{results.example.Y:+.3%}}. The five features were X1 {{results.example.X1:+.3%}}, X2
-  {{results.example.X2:.3%}}, X3 {{results.example.X3:.3f}}, X4 {{results.example.X4:.1f}} and X5
-  {{results.example.X5:.2f}}.
-* Out-of-sample R-squared against a zero forecast on 2025-2026: {{results.model.test.r2_zero:.2%}} for the chosen
-  {{results.model.chosen}}, {{results.model.test_ols.r2_zero:.2%}} for the first version's linear model.
-* After {{config.extension.cost_bps_per_side}} basis point each way, the forest's daily long or short rule makes
-  {{results.strategy.chosen.total:+.1%}} over the test years against {{results.strategy.always_long.total:+.1%}} for
-  always long. Without the single day of 9 April 2025 it makes {{results.strategy.chosen_without_big_day:+.1%}}, and
-  shuffling its positions across days does as well {{results.strategy.shuffled.share_at_least:.0%}} of the time.
-* Refitted every January from 2019, the forest beats zero in {{results.walk_forward_forest.n_beat_zero}} of
-  {{results.walk_forward_forest.n_years}} years, all from 2023 on.
-* {{results.n_claims_hold}} of the {{results.n_claims}} claims I wrote down before running the extension hold, and
+* On 17 February 2026 SPY was ${{results.example.entry:.2f}} at 10:00 and ${{results.example.exit:.2f}} at 10:30, so Y
+  was {{results.example.Y:+.3%}}. The submitted script said SHORT with a Y-hat of {{targets.submitted.y_hat:.3f}}; the
+  short's 0.20% stop was hit, so the trade returned {{results.example.short_return:.2%}}.
+* The script does not compute the report's F5. Its F5 is the overnight gap, and its Y runs to 10:35, not 10:30.
+* The report's F5, sold as the new idea, is Chaikin Money Flow over the 18 morning bars (correlation
+  {{results.code.f5_cmf_corr:.6f}}).
+* Out-of-time AUC on 2025-2026: {{results.model.report_test.auc:.3f}} for the report's features,
+  {{results.model.code_test.auc:.3f}} for the script's. Refitted every January from 2019, the report's model has an
+  AUC above 0.5 in {{results.walk_forward.n_auc_above_half}} of {{results.walk_forward.n_years}} years.
+* The report's 0.60 / 0.40 thresholds traded {{results.strategy.report_thresholds.n_trades}} of
+  {{results.split.test.n}} test days. With {{results.strategy.used_hi:.2f}} / {{results.strategy.used_lo:.2f}} instead,
+  the strategy made {{results.strategy.main.n_trades}} trades averaging {{results.strategy.main.mean_bp:+.1f}} bp each
+  after {{config.extension.cost_bps_per_side}} bp a side; random placements of the same trades did at least as well
+  {{results.strategy.shuffle.share_at_least:.0%}} of the time.
+* {{results.n_claims_hold}} of the {{results.n_claims}} claims I wrote down before running anything hold, and
   {{results.n_blind_hold}} of the {{results.n_blind}} blind ones."""),
 
 ("md", """## 0. Setup
 
 The code is in `src/tenam/`. This cell loads `config.yaml`, the stored results in `reports/results.json` (written by
-`python -m tenam.run_all`) and three helpers: one shows a stored table, one a stored figure, and one checks that a
-number computed here equals the stored one."""),
+`python -m tenam.run_all`), the numbers on the submitted dashboard in `paper/targets.json`, and three helpers: one
+shows a stored table, one a stored figure, and one checks that a number computed here equals the stored one."""),
 
 ("code", """import json, sys
-from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -73,13 +72,15 @@ ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
 sys.path.insert(0, str(ROOT / "src"))
 from tenam import data, features as F, models as M
 from tenam.config import load_config
-from tenam.run_all import first_version_check, yahoo_window, split, gao_check
+from tenam.run_all import code_facts, split, strat
 
 cfg = load_config()
 res = json.loads((ROOT / "reports" / "results.json").read_text(encoding="utf-8"))
 targets = json.loads((ROOT / "paper" / "targets.json").read_text(encoding="utf-8"))
-HW, FV, EXT = cfg["homework"], cfg["first_version"], cfg["extension"]
+HW, SUB, EXT = cfg["homework"], cfg["submitted_code"], cfg["extension"]
+REP = HW["report"]
 COST = EXT["cost_bps_per_side"]
+FEATS = F.FEATURES
 pd.set_option("display.width", 170)
 pd.set_option("display.max_columns", 20)
 
@@ -100,470 +101,391 @@ The brief, in my words:
 1. design a model that decides on a trade at 10:00 AM CST using 5-minute data;
 2. define Y and five features in plain English, and give each formula as of 17 February 2026;
 3. at least one feature must use the 8:30 to 10:00 AM prices; the features should make sense, have predictive power,
-   each take a different approach, and be innovative;
+   each take a different approach, and include something new;
 4. define Y-hat in plain English and build a trading strategy on it.
 
-The class example used the open-to-close return as Y, the last five days' mean open-to-close return and the slope of
-the last ten closes as features, and bought when Y-hat was above 1%.
+My report (`original_python/report.md`) chose SPY and these definitions, where C(t) is the price at time t, taken as
+the close of the 5-minute bar that ends at t:
 
-My first version (August 2026, unchanged in `original_python/`) set Y to the return from the 10:00 AM price to the
-3:00 PM close. Its features were the opening range return (X1), the volatility of the eighteen 5-minute returns
-before 10:00 (X2), the morning's volume against its 10-day mean (X3), a 14-period RSI on those 5-minute changes (X4)
-and the 10:00 AM VIX as a z-score against its last 20 days (X5). A linear regression fitted on
-{{results.first_version.n_train}} days traded the next {{results.first_version.n_test}} with a
-{{config.first_version.threshold:.2%}} threshold and made {{targets.first_version_report.strategy_total:+.2%}} against
-{{targets.first_version_report.long_total:+.2%}} for always long. This is what I changed and why:"""),
+| | Report definition | Plain English |
+|---|---|---|
+| Y | C(10:30) / C(10:00) - 1 | the 30-minute return after the decision |
+| F1 | (C(10:00) - morning low) / (morning high - morning low) | where 10:00 sits in the 8:30-10:00 range |
+| F2 | EMA(5) / EMA(20) - 1 on 5-minute closes | short trend against a longer one |
+| F3 | volume of the last 3 bars / average volume of the 15 before | is volume picking up into 10:00 |
+| F4 | last 10-minute return minus the 10 minutes before | is momentum speeding up |
+| F5 | sum of (2 bp - 1) x volume / sum of volume, bp = where each bar closed in its range | did buyers win the bars, weighted by volume |
+| Y-hat | logistic regression P(Y > 0) | the chance SPY rises by 10:30 |
+| Strategy | long above 0.60, short below 0.40, exit at 10:30, stop at 0.20% | trade only clear leans |
 
-("md", """| | First version | This version | Why |
+The script (`original_python/spy_trading_model.py`) downloaded the last 58 days of Yahoo 5-minute bars, fitted the
+logistic regression on {{targets.submitted.n_train_days}} days, and printed SHORT for 17 February with a Y-hat of
+{{targets.submitted.y_hat:.4f}}. Its saved dashboard shows a cross-validated accuracy of
+{{targets.submitted.cv_mean:.3f}} and an in-sample backtest. Reading it again now, I see three problems. 31 days is
+far too few to fit and test anything. Accuracy below 0.5 already said the model had no skill. And the backtest
+traded the same days the model was fitted on, with no stop and no costs.
+
+What I change, and why:
+
+| Step | Submitted | This rebuild | Why |
 |---|---|---|---|
-| 17 February 2026 | formulas only | the formulas with that day's real inputs and outputs | the brief asks for them; Alpaca keeps 5-minute bars back to 2016 |
-| Sample | {{results.first_version.n_days}} days from Yahoo | {{results.data.table.n_days:,}} days from Alpaca, {{results.data.table.first_day}} to {{results.data.table.last_day}} | {{results.first_version.n_test}} test days cannot separate skill from luck |
-| Baselines | none | a zero forecast, the training mean, always long, and random positions | an R-squared or a return means little without one |
-| Split | 65/35 of 39 days | train 2016-2022, validation 2023-2024, test 2025-2026, the test used once | the model and the threshold are chosen on data the test never sees |
-| Models | linear regression | the same, ridge, and a shallow random forest | Shah (2023), chapters 4 and 5; the features may matter in a non-linear way |
-| Costs and sizing | none; the report's volatility sizing is missing from the code | {{config.extension.cost_bps_per_side}} bp each way, and the sizing as written in the report | a daily strategy pays costs every day |
-| Robustness | none | a yearly walk-forward refit and a check of Gao et al. (2018) on QQQ | one split is one draw |
-| Cross-check | none | its own model refitted on its saved table; its code on fresh Yahoo bars, against Alpaca | the same answer from two sources |"""),
+| Data | 58 days of Yahoo bars | {{results.data.table.n_days:,}} days of Alpaca SIP bars, 2016-2026 | enough days to fit, choose and test |
+| Features | the script's code | the report's formulas, and the script's set as a comparison | the report is what I submitted as the design |
+| Split | 5-fold time-series CV inside 31 days | train 2016-2022, validation 2023-2024, test 2025-2026 | an out-of-time test sample, as in Chapter 15 of the class notes |
+| Model choice | C = 1 fixed | C chosen on validation log loss | cross entropy is the loss logistic regression minimises (Chapter 7) |
+| Scores | accuracy | AUC, log loss, Brier, accuracy, against constant forecasts | accuracy depends on a threshold, AUC does not (Chapter 10) |
+| Backtest | in-sample, no stop, no cost | test years only, the report's stop, 1 bp a side, random-day placebo | the strategy as specified, on days the model never saw |"""),
 
 ("md", """## 2. The data
 
-`data.alpaca_bars` downloads Alpaca's consolidated (SIP) 5-minute bars for QQQ, raw prices, and keeps the bars
-inside each day's session from Alpaca's trading calendar, so the {{results.data.alpaca.n_early_close}} early closes end
-at noon. The API keys come from environment variables and never enter the repo. `data.vix_daily` downloads the daily
-VIX from Yahoo. Neither vendor allows the files to be passed on, so they live in `data/`, outside git. Every bar is
-labelled by its start in Central time, so the open of the 10:00 bar is the price at 10:00."""),
+The cell below loads the cached Alpaca bars (the download code is `data.alpaca_bars`; it needs the two key variables
+named in `config.yaml` only when `data/` is empty) and builds one row per day with `features.day_table`. A day is
+kept only if it has all eighteen bars from 8:30 to 9:55, the six bars from 10:00 to 10:25 and two bars of the prior
+session, which EMA(20) needs."""),
 
 ("code", """bars, meta = data.alpaca_bars(cfg)
-vix, _ = data.vix_daily(cfg)
-print("bars retrieved", meta["retrieved_utc"])
 prof = data.profile_bars(bars)
-assert all(prof[k] == res["data"]["alpaca"][k] for k in prof)
-pd.Series(prof)"""),
+t = F.day_table(bars, REP["bp_epsilon"])
+print(meta["source"], "| retrieved", meta["retrieved_utc"][:10])
+print({k: prof[k] for k in ("n_days", "first_day", "last_day", "n_short_days", "n_zero_volume", "n_bad_hilo")})
+print("days with features:", len(t), "| share of days with Y > 0:", round(t["up"].mean(), 4))
+print("Y in basis points:", (t["Y"].describe()[["mean", "std", "min", "50%", "max"]] * 1e4).round(2).to_dict())
+same(len(t), res["data"]["table"]["n_days"])
+same(t["up"].mean(), res["data"]["table"]["share_up"])"""),
 
-("md", """The sample has {{results.data.alpaca.n_bars:,}} regular-session bars over {{results.data.alpaca.n_days:,}}
-trading days, {{results.data.alpaca.first_day}} to {{results.data.alpaca.last_day}}. {{results.data.alpaca.n_full_days:,}}
-days have all 78 bars. Of the {{results.data.alpaca.n_short_days}} shorter ones, {{results.data.alpaca.n_early_close}}
-are early closes and {{results.data.alpaca.n_missing_bar_days}} are missing one or more bars. No bar has zero volume
-and none has a high below its open or close. Five random bars:"""),
+("md", """There are {{results.data.bars.n_days:,}} sessions from {{results.data.bars.first_day}} to
+{{results.data.bars.last_day}}, {{results.data.bars.n_early_close}} of them early closes, with no zero-volume bars and
+no bar whose high is below its open or close. {{results.data.table.n_dropped}} days drop out:
+{{results.data.table.dropped.0}}, which has no prior session; {{results.data.table.dropped.1}}, which misses a bar
+after 10:00; and {{results.data.table.dropped.2}}, {{results.data.table.dropped.3}} and
+{{results.data.table.dropped.4}}, which each miss two morning bars, the days in March 2020 when the market-wide circuit
+breaker halted trading soon after the open. That leaves {{results.data.table.n_days:,}} days.
 
-("code", """bars.sample(5, random_state=7).sort_index()[["open", "high", "low", "close", "volume"]]"""),
+Y is small. Its standard deviation is {{results.data.table.y_sd_bp:.1f}} basis points and its median size is
+{{results.data.table.y_abs_median_bp:.1f}} bp, against a cost of {{config.extension.cost_bps_per_side}} bp each way.
+SPY rose over the half hour on {{results.data.table.share_up:.1%}} of days, so a model has to beat that base rate, not
+50%."""),
 
-("md", """Two checks before using these bars. First, my first version's own model, refitted on the feature table it
-saved, should give back its predictions and its result. Second, Yahoo's last 60 days of bars, run through the first
-version's own code, should agree with Alpaca on the same days."""),
+("md", """## 3. Reading the script against the report
 
-("code", """fvr, fv_model, fv_test = first_version_check(cfg)
-same(fvr["strategy_total"], res["first_version"]["strategy_total"])
-qf = F.qqq_features(bars, HW, FV)
-yw, ytab, both = yahoo_window(cfg, fv_model, qf)
-same(yw["r2_zero"], res["yahoo_window"]["r2_zero"])
-tab("checks")"""),
+Before running anything I compared the two files line by line. The cell below reads the script's own source for its
+F5 and Y blocks, then measures on all {{results.data.table.n_days:,}} days how far the script's versions are from the
+report's."""),
 
-("md", """The refit gives back every prediction to {{results.first_version.yhat_gap:.0e}} and every position, so the
-first version's {{results.first_version.strategy_total:+.2%}} and {{results.first_version.long_total:+.2%}} are
-exactly reproduced. On the {{results.yahoo_window.overlap_days}} days that both sources cover, the 10:00 and closing
-prices differ by at most {{results.yahoo_window.entry_gap_max:.3%}}, and X1 to X4 computed from each source correlate
-at {{results.yahoo_window.feature_corr_min:.3f}} or more. X3 agrees least closely because the two sources count volume
-differently: Yahoo's morning volume is a median {{results.yahoo_window.volume_ratio_median:.2f}} times Alpaca's, between
-{{results.yahoo_window.volume_ratio_min:.2f}} and {{results.yahoo_window.volume_ratio_max:.2f}} on single days. A ratio
-against the same source's own 10-day mean cancels most of that. The bars are good enough to stand in for the ones my first version used."""),
+("code", """src = (ROOT / "original_python" / "spy_trading_model.py").read_text(encoding="utf-8")
+facts = code_facts(src)
+print(facts)
+print(src[src.index("# ── F5"):src.index("# ── Y")].strip())
+both = t.dropna(subset=["Y_1035"])
+print("corr(Y to 10:30, Y to 10:35):", round(np.corrcoef(both["Y"], both["Y_1035"])[0, 1], 4),
+      "| same sign:", round((np.sign(both["Y"]) == np.sign(both["Y_1035"])).mean(), 4))
+print("corr(report F5, script F5 = gap):", round(np.corrcoef(t["F5"], t["gap"])[0, 1], 4))
+same(np.corrcoef(both["Y"], both["Y_1035"])[0, 1], res["code"]["y_vs_y1035_corr"])"""),
 
-("md", """## 3. Design
+("md", """Four differences, two of which change the model.
 
-Every setting below comes from `config.yaml`."""),
+1. The script's F5 is the overnight gap, the 8:30 open against the prior close. The report's volume-weighted price
+   pressure is never computed. The two have a correlation of {{results.code.f5_gap_corr:+.3f}}, so they are unrelated.
+2. The script's Y takes the close of the bar stamped 10:30, which closes at 10:35. The two targets agree in sign on
+   {{results.code.y_sign_agree:.0%}} of days, so the script trained on a different label for the rest.
+3. Only eighteen bars exist from 8:30 to 9:55, so the script's EMA(20) is an 18-bar EMA. The report says the 20 most
+   recent closes, which reach two bars into the previous afternoon; I follow the report. The report's bar ranges for
+   the EMAs (9:15 to 9:55, 8:35 to 9:55) count 9 and 17 bars, so they were wrong as written.
+4. The report's F3 formula, three bars' volume over the average bar, is about 3 on an ordinary morning, while its text
+   says 1.0 is average. The script divides by 3, which matches the text. A logistic regression on standardised
+   features gives the same forecasts either way, so I keep the report's formula and note the scale."""),
 
-("md", """| Choice | Setting | Why |
-|---|---|---|
-| Decision | 10:00 AM CST, the open of the 10:00 bar | the brief |
-| Y | the last regular bar's close over the 10:00 price, minus 1 | what a position opened at 10:00 and closed at the close earns |
-| Features | the first version's five, unchanged | the rebuild tests that design instead of replacing it |
-| X5 in the long sample | the VIX's daily open against its prior {{config.first_version.vix_lookback}} openings | no free source keeps the VIX at 10:00 beyond 60 days; the open is known before 10:00 |
-| Split | train {{results.split.train.first}} to {{results.split.train.last}}, validation to {{results.split.validation.last}}, test to {{results.split.test.last}} | in time order, so nothing is fitted on the future |
-| Score | out-of-sample R-squared against a zero forecast (Campbell and Thompson, 2008) | a forecast that cannot beat zero is no help to a trader |
-| Candidates | linear, ridge (alpha {{config.extension.models.ridge.alphas}}), random forest (depth {{config.extension.models.forest.max_depth}}, {{config.extension.models.forest.min_samples_leaf}} days a leaf) | shrinkage and shallow trees for a target that is mostly noise |
-| Choice | best validation R-squared, then the threshold with the best validation return after costs | the test years are used once |
-| Costs | {{config.extension.cost_bps_per_side}} bp a side | for the spread and some slippage on each fill |"""),
+("md", """## 4. Rerunning the submitted script on Alpaca bars
 
-("md", """## 4. Y and the five features, on 17 February 2026
+The Yahoo download the script made on 23 February is gone, and Yahoo no longer serves 5-minute bars from that far
+back. So I import the script unchanged, give its functions the Alpaca bars for the window its download would have
+covered (it clamps the start to 58 days before the run date in UTC), and compare with the saved dashboard."""),
 
-`features.qqq_features` computes Y and X1 to X4 for every day at once; a unit test checks it against the first
-version's own per-day functions. P(t) is the open of the bar that starts at t, so P(10:00) is the entry price. The
-five features each take a different view of the morning: how far the price moved (X1), how rough the path was (X2),
-how busy trading was (X3), whether the morning looks stretched (X4), and how fearful the wider market is (X5). The
-formulas, written for 17 February 2026:
+("code", """rerun = M.submitted_run(bars, SUB, str(HW["example_date"]))
+print(rerun["window_start"], "to", rerun["window_end_excl"], "| training days", rerun["n_train_days"],
+      rerun["first_day"], "to", rerun["last_day"])
+same(rerun["example"]["Y_hat"], res["rerun"]["example"]["Y_hat"])
+tab("rerun")"""),
 
-* Y = Close(14:55 bar) / P(10:00) - 1, the return from the 10:00 price to the close.
-* X1 = P(10:00) / P(8:30) - 1, the opening range return.
-* X2 = the sample standard deviation of r(i) = P(i) / P(i - 1) - 1 over the eighteen 5-minute steps from 8:30 to
-  10:00.
-* X3 = the volume of the eighteen bars from 8:30 to 9:55 on 17 February, over its mean on the ten trading days from
-  {{results.example.vol_prior_first}} to {{results.example.vol_prior_last}}.
-* X4 = 100 - 100 / (1 + RS), with RS the mean gain over the mean loss of the last 14 five-minute price changes
-  before 10:00.
-* X5 = (VIX today - mean of the prior 20 days) / their standard deviation. My first version used the VIX at 10:00;
-  for 17 February I use the day's opening VIX against the 20 openings from {{results.example.vix_prior_first}}, as
-  in the long sample.
+("md", """The rerun lands on the same 10:00 price, ${{results.rerun.example.C_1000:.2f}}, and on F1, F2 and F4 within
+{{results.rerun.rel_gap.F4:.1%}}. F3 is {{results.rerun.rel_gap.F3:.1%}} away, which fits a volume ratio taken from
+two different feeds. The script saw {{targets.submitted.n_train_days}} training days on Yahoo and
+{{results.rerun.n_train_days}} on Alpaca; two days were missing or incomplete in Yahoo's pull, and I can no longer tell
+which. The rerun still says SHORT, with a Y-hat of {{results.rerun.example.Y_hat:.3f}} against the submitted
+{{targets.submitted.y_hat:.3f}}, and its cross-validated accuracy is again {{results.rerun.cv_mean:.3f}}, from
+different folds ({{results.rerun.cv_folds.0:.1f}}, {{results.rerun.cv_folds.1:.1f}}, {{results.rerun.cv_folds.2:.1f}},
+{{results.rerun.cv_folds.3:.1f}}, {{results.rerun.cv_folds.4:.1f}}). Each fold scores five days, so one day moves a
+fold by 0.2. The submission is reproduced; the next sections show it had nothing to find."""),
 
-The inputs and the values that day:"""),
+("md", """## 5. 17 February 2026, by the report's formulas
 
-("code", """ex = res["example"]
-day = bars.loc[bars["date"] == date.fromisoformat(ex["date"])]
-p = F.morning_arrays(day, HW)[0].iloc[0].to_numpy()
-same(p[-1] / p[0] - 1, ex["X1"])
-same(day["close"].iloc[-1] / p[-1] - 1, ex["Y"])
+This is the part of the brief my submission answered with formulas only. The cell computes every input for that day
+from the bars, the way the report defines them."""),
+
+("code", """ex = t.loc[pd.Timestamp(str(HW["example_date"])).date()]
+print(ex[FEATS + ["gap", "entry", "exit", "Y", "high_after"]].round(6).to_dict())
+for k in FEATS + ["Y"]:
+    same(ex[k], res["example"][k])
 tab("example")"""),
 
-("code", """fig("example_day")"""),
+("code", """fig("example")"""),
 
-("md", """17 February 2026 was a {{results.example.weekday}}. QQQ opened at ${{results.example.p0:.2f}}, fell, and recovered
-part of the way to ${{results.example.p18:.2f}} by 10:00, so X1 was {{results.example.X1:+.3%}}. The morning was rough: X2 of
-{{results.example.X2:.3%}} is higher than on {{results.example.x2_share_below:.0%}} of the days in the sample. Volume was
-normal (X3 {{results.example.X3:.3f}}) and the RSI was close to neutral at {{results.example.X4:.1f}}. The VIX opened at
-{{results.example.vix_open:.2f}}, {{results.example.X5:.2f}} standard deviations above its last 20 openings, so the
-market was more fearful than usual. From 10:00 QQQ rose to ${{results.example.close:.2f}}, a Y of
-{{results.example.Y:+.3%}}.
+("md", """At 10:00 SPY was ${{results.example.entry:.2f}}, {{results.example.F1:.0%}} of the way up the morning's range.
+The short EMA sat below the long one (F2 {{results.example.F2:+.5f}}), the last three bars traded about two-thirds of
+an average bar each (F3 {{results.example.F3:.2f}} on the report's scale, where 3 is average), the last ten minutes had
+slowed against the ten before (F4 {{results.example.F4:+.5f}}), and the morning's bars closed slightly toward their
+lows on volume (F5 {{results.example.F5:+.3f}}). The four price features all leaned down, and the script shorted.
 
-Y-hat is the model's forecast, made at 10:00, of that day's Y. The first version's linear model, fitted on every
-earlier day from 2016, forecast {{results.example.yhat:+.3%}}. That is inside the {{config.first_version.threshold:.2%}}
-band, so its rule would have stayed flat. The forest chosen in section 7, fitted on the same days, forecast
-{{results.example.yhat_chosen:+.3%}} and would have bought."""),
+SPY then rose. It was ${{results.example.exit:.2f}} at 10:30, so Y was {{results.example.Y:+.3%}}. The short's stop at
+${{results.example.stop_short:.2f}} was touched within ten minutes (the high after 10:00 was
+${{results.example.high_after:.2f}}), so under the report's rules the trade returned {{results.example.short_return:.2%}}
+instead of {{results.example.short_return_no_stop:.2%}}. The dashboard's "+0.461%" is the script's Y to 10:35."""),
 
-("md", """## 5. What the features look like
+("md", """## 6. Is F5 new? A check against Chaikin Money Flow
 
-The table below has {{results.data.table.n_days:,}} days, {{results.data.table.first_day}} to
-{{results.data.table.last_day}}. Days start once X3's 10-day and X5's 20-day look-backs are complete, and
-{{results.data.table.n_incomplete_morning}} days with a missing morning bar are dropped."""),
+The report says few features combine price and volume bar by bar and calls F5 the innovative feature. Chaikin Money
+Flow, a standard indicator, takes each bar's close location ((C - L) - (H - C)) / (H - L), which is exactly 2 bp - 1,
+weights it by volume and divides by total volume. Over the same eighteen bars the two can differ only through the
+0.0001 the report adds to the denominator."""),
 
-("code", """table = F.full_table(qf, F.vix_open_proxy(vix, FV["vix_lookback"]))
-assert len(table) == res["data"]["table"]["n_days"]
-pd.read_csv(ROOT / "reports" / "profile.csv", index_col=0).round(5)"""),
+("code", """gap = (t["F5"] - t["cmf"]).abs()
+print("corr:", round(np.corrcoef(t["F5"], t["cmf"])[0, 1], 7), "| median gap", round(gap.median(), 6),
+      "| max gap", round(gap.max(), 6), "on", gap.idxmax(), "| share of days above 0.001", round((gap > 0.001).mean(), 4))
+same(gap.max(), res["code"]["f5_cmf_max_gap"])"""),
 
-("code", """pd.read_csv(ROOT / "reports" / "corr.csv", index_col=0).round(3)"""),
+("md", """F5 is Chaikin Money Flow: the correlation is {{results.code.f5_cmf_corr:.6f}} and the median gap
+{{results.code.f5_cmf_median_gap:.5f}}. My claim c3 still {{results.claims.c3_f5_is_chaikin?holds|fails}}, because I
+set its pass mark at a largest gap below 0.001 and the largest is {{results.code.f5_cmf_max_gap:.4f}}, on
+{{results.code.f5_cmf_max_day}}, a quiet half day when the bars spanned a few cents and the 0.0001 mattered. Only
+{{results.code.share_days_gap_over_001:.1%}} of days pass 0.001, and the largest gap is
+{{results.code.max_gap_in_f5_sd:.1%}} of F5's standard deviation. There are {{results.code.n_zero_range_bars}}
+zero-range bars, so the case where the 0.0001 would turn a flat bar into full selling never arises. The pass mark was
+too tight; the feature is not new."""),
 
-("md", """Y averages {{results.data.table.y_mean_bp:.1f}} basis points a day with a standard deviation of
-{{results.data.table.y_sd:.2%}}, so one day's noise is about {{results.data.table.sd_over_mean:.0f}} times the mean. QQQ rose from 10:00 to the close
-on {{results.data.table.share_y_positive:.0%}} of days. The largest move was {{results.data.table.y_max:+.1%}} on
-{{results.data.table.y_max_day}}, the day the US paused its new tariffs; the day before, {{results.data.table.y_min_day}},
-was the worst at {{results.data.table.y_min:+.1%}}. No feature correlates with Y by more than
-{{results.data.corr_with_y.X1:.3f}} (X1). The features overlap less than I feared: the largest correlation between two
-of them is {{results.data.max_feature_corr:.2f}}, for {{results.data.max_feature_corr_pair}}, which is expected since
-both are built from the same eighteen price changes."""),
+("md", """## 7. Profiling the features on the training years
 
-("code", """fig("feature_bins")"""),
+Everything in this section uses 2016-2022 only, so nothing about the later years leaks into the choices. For each
+feature, the share of up days in each fifth of its range, and its AUC used alone as a score (0.5 is no
+information)."""),
 
-("md", """On the training years, mean Y by quintile rises or falls steadily for {{results.quintiles.n_monotonic}} of the five
-features. X1 comes closest: its lowest quintile has the worst average afternoon
-({{results.quintiles.x1_q1:+.3%}}) and its highest the best ({{results.quintiles.x1_q5:+.3%}}), with the middle mixed. A straight line
-through these bars explains very little, which is the first hint that a linear model will struggle."""),
+("code", """S = split(t, EXT)
+tr, va, te = S["train"], S["validation"], S["test"]
+print({k: (len(v), str(v.index.min()), str(v.index.max()), round(v["up"].mean(), 4)) for k, v in S.items()})
+print(tr[FEATS + ["gap"]].corr().round(2))
+tab("profile")"""),
 
-("md", """## 6. The first version's 14 days
+("code", """fig("bins")"""),
 
-The first version traded {{results.first_version.n_trades}} of its {{results.first_version.n_test}} test days
-({{results.first_version.n_long}} long, {{results.first_version.n_short}} short) and was right on
-{{results.first_version.n_trades_right}} of them. Its R-squared of {{targets.first_version_report.test_r2:.3f}} was
-measured against the test days' own mean, which the model could not know in advance. Against a zero forecast it is
-{{results.first_version.test_r2_zero:.3f}}. To ask whether {{results.first_version.strategy_total:+.2%}} in 14 days is
-skill, I place the same number of trades on random days with random sides, {{config.extension.permutation.draws:,}}
-times."""),
+("md", """No feature sorts the days. Used alone, the six scores have AUCs between
+{{results.univariate_auc.F4:.3f}} and {{results.univariate_auc.F3:.3f}}, and the quintile bars move up and down without
+a pattern, inside a few points of the {{results.split.train.share_up:.1%}} base rate. F1, F2 and F5 also overlap:
+F1 correlates {{results.corr.f1_f2:.2f}} with F2 and {{results.corr.f1_f5:.2f}} with F5, because all three measure
+whether the morning went up. The report's rule that each feature takes a different approach is met in the formulas
+but not in the data."""),
 
-("code", """rnd = M.random_position_test(fv_test["Y"], fvr["n_trades"], fvr["strategy_total"],
-                             EXT["permutation"]["draws"], EXT["permutation"]["seed"])
-same(rnd["share_at_least"], res["first_version"]["random"]["share_at_least"])
-fig("first_window")"""),
+("md", """## 8. Fitting the logistic regression and choosing C on validation
 
-("md", """{{results.first_version.random.share_at_least:.1%}} of random position sets do at least as well, and the middle
-90% runs from {{results.first_version.random.p05:+.1%}} to {{results.first_version.random.p95:+.1%}}. Fourteen days
-cannot tell this model from a coin.
+The model is the submitted one: standardised features, a logistic regression with balanced class weights. The only
+choice is the regularisation strength C, picked by log loss on 2023-2024 from {{config.extension.model.C_grid}}. I fit
+three feature sets: the report's five, the script's five (with the gap as F5), and F1 to F4 alone."""),
 
-The forward test is harder on it. I froze the first version's fitted model and ran its own code on the bars Yahoo
-serves today. The VIX bars start on {{results.yahoo_window.vix_first_day}}, so after the 20-day look-back there are
-{{results.yahoo_window.n_days}} days, {{results.yahoo_window.first_day}} to {{results.yahoo_window.last_day}}. The
-model's out-of-sample R-squared against zero is {{results.yahoo_window.r2_zero:.1%}}, it gets the direction right on
-{{results.yahoo_window.hit_rate:.0%}} of days, and its rule makes {{results.yahoo_window.strategy_total:+.1%}} on
-{{results.yahoo_window.n_trades}} trades while always long makes {{results.yahoo_window.long_total:+.1%}}. Six
-coefficients fitted on 25 days mostly learned those 25 days.
+("code", """chosen = {}
+for name, cols in EXT["feature_sets"].items():
+    ll = {C: M.scores(va["up"], M.logit(C, EXT).fit(tr[cols], tr["up"]).predict_proba(va[cols])[:, 1])["log_loss"]
+          for C in EXT["model"]["C_grid"]}
+    chosen[name] = min(ll, key=ll.get)
+print(chosen)
+assert chosen == res["chosen_C"]
+tab("val_grid")"""),
 
-One more finding from the first version's code: its report says positions are cut on turbulent mornings, but the
-code's return line is `{{results.first_version.strategy_line}}` and never uses X2. Section 8 tests the overlay as the
-report describes it."""),
+("md", """The validation picks the strongest shrinkage for the report's features (C = {{results.chosen_C.report}}) and for F1 to
+F4 (C = {{results.chosen_C.four}}), which is what a model does when the features carry no signal: it pulls every
+coefficient toward zero. All twelve log losses sit within 0.002 of each other, near 0.693, the log loss of a coin."""),
 
-("md", """## 7. Choosing a model on 2023-2024
+("md", """## 9. Scores on validation and test
 
-Each candidate is fitted on the {{results.split.train.n:,}} training days, with features z-scored by the training mean
-and standard deviation, and scored on the {{results.split.validation.n}} validation days."""),
+Each model against two constant forecasts: the training share of up days ({{results.model.base_rate:.3f}}), which I
+pre-registered, and 0.5, which I added after the first run for the reason given below."""),
 
-("code", """S = split(table, EXT)
-val = {}
-for name, mdl in M.candidates(EXT).items():
-    mdl.fit(S["train"], S["train"]["Y"])
-    val[name] = M.scores(S["validation"]["Y"], mdl.predict(S["validation"]), S["train"]["Y"].mean())
-val = pd.DataFrame(val).T
-chosen = val.drop(index=["zero", "mean"])["r2_zero"].idxmax()
-assert chosen == res["model"]["chosen"]
-same(val.loc[chosen, "r2_zero"], res["model"]["val"]["r2_zero"])
-tab("validation")"""),
+("code", """m_rep = M.logit(chosen["report"], EXT).fit(tr[FEATS], tr["up"])
+p_te = m_rep.predict_proba(te[FEATS])[:, 1]
+sc = M.scores(te["up"], p_te)
+print({k: round(v, 4) for k, v in sc.items()})
+same(sc["auc"], res["model"]["report_test"]["auc"])
+tab("models")"""),
 
-("code", """fig("validation")"""),
+("code", """fig("calibration")"""),
 
-("md", """The linear model and light ridge score {{results.model.val_ols.r2_zero:.2%}}, a little worse than forecasting
-zero. Heavy shrinkage (ridge with alpha 1000) pulls the forecast toward the training mean and scores closer to it. The three
-forests do better than everything else, and the deepest, {{results.model.chosen}}, scores
-{{results.model.val.r2_zero:.2%}}. Part of any model's edge in these two years comes from the upward drift: the training
-mean alone scores {{results.model.val_mean.r2_zero:.2%}}. With the training mean as the benchmark instead of zero, the
-forest's R-squared is still {{results.model.val.r2_mean:.2%}}, so it learned something beyond the drift.
+("md", """On the test years the report's model has an AUC of {{results.model.report_test.auc:.3f}}, a z-score of
+{{results.model.report_test_auc_z:.1f}} against 0.5 with Hanley and McNeil's standard error
+({{results.model.report_test_auc_se:.3f}}). That is weak evidence that the features point the wrong way. The script's set scores {{results.model.code_test.auc:.3f}} and F1 to F4 alone
+{{results.model.four_test.auc:.3f}}.
 
-Which feature does the forest use? I shuffle one feature at a time across the validation days and measure how much
-R-squared falls."""),
+The report's model beats the pre-registered constant on test by
+{{results.model.report_test_ll_gain:.4f}}, but only because balanced class weights centre Y-hat on 0.5 (its mean on test
+is {{results.model.report_test_mean_p:.3f}}) and 2025-2026 had fewer up days ({{results.split.test.share_up:.1%}})
+than 2016-2022 ({{results.split.train.share_up:.1%}}). Against a constant 0.5 the saving is
+{{results.model.report_test_ll_vs_half:+.4f}}, so the model does worse than not forecasting at all. The left panel shows the other problem: Y-hat ranges
+only from {{results.model.report_test.p_min:.3f}} to {{results.model.report_test.p_max:.3f}}, with a standard deviation
+of {{results.model.report_test.p_sd:.3f}}. The right panel shows that within that band a higher Y-hat does not mean
+more up days.
 
-("code", """pd.Series(res["model"]["importance_val"], name="fall in R-squared").round(4)"""),
+F5 does not help either. Adding it to F1 to F4 changes the validation AUC by {{results.model.f5_adds_val_auc:+.3f}}."""),
 
-("md", """Shuffling X1 lowers the R-squared by {{results.model.importance_val.X1:.2%}}, X2 and X3 by about
-{{results.model.importance_val.X2:.1%}} each, and shuffling X4 or X5 changes nothing or helps slightly. The opening range return does most of the work,
-which fits the quintile chart. The threshold is chosen on the same validation days, by return after costs:"""),
+("md", """## 10. The report's strategy
 
-("code", """pd.read_csv(ROOT / "reports" / "thresholds.csv", index_col=0).round(4)"""),
+Long above 0.60, short below 0.40, exit at 10:30 or at the 0.20% stop, 1 bp a side. On validation, first, for a range
+of threshold pairs; I did not choose a pair from this table, it is there to show how often each one trades."""),
 
-("md", """A threshold of {{results.model.threshold:.2%}} does best on validation: trade every day, long when Y-hat is
-positive and short when it is negative. Wider thresholds trade less and earn less. That rule and that model are fixed
-before the test years are opened."""),
+("code", """tab("thresholds_val")"""),
 
-("md", """## 8. The test years, 2025-2026
+("md", """The report's 0.60 / 0.40 pair traded on {{results.strategy.val_trades.t60}} validation days and the 0.55 / 0.45 pair on
+{{results.strategy.val_trades.t55}}. My pre-registered rule says that if the report's pair trades fewer than
+{{config.extension.min_test_trades}} test days, the strategy test uses the first wider pair that reaches that count."""),
 
-Every candidate is refitted on train and validation together and scored once on the {{results.split.test.n}} test
-days."""),
+("code", """hi, lo = res["strategy"]["used_hi"], res["strategy"]["used_lo"]
+main = strat(te, p_te, hi, lo, REP["stop"], COST)
+nostop = strat(te, p_te, hi, lo, None, COST)
+print("report pair trades:", strat(te, p_te, REP["long_above"], REP["short_below"], REP["stop"], COST)["n_trades"],
+      "| used", hi, lo, "| trades", main["n_trades"], "| mean bp", round(main["mean_bp"], 2),
+      "| without stop", round(nostop["mean_bp"], 2))
+same(main["mean_bp"], res["strategy"]["main"]["mean_bp"])
+tab("strategy_test")"""),
 
-("code", """tv = pd.concat([S["train"], S["validation"]])
-test = S["test"]
-pred = {}
-for name, mdl in M.candidates(EXT).items():
-    mdl.fit(tv, tv["Y"])
-    pred[name] = mdl.predict(test)
-same(M.r2_os(test["Y"], pred[chosen], np.zeros(len(test))), res["model"]["test"]["r2_zero"])
-tab("test")"""),
+("code", """fig("test")"""),
 
-("md", """The chosen forest's R-squared against zero is {{results.model.test.r2_zero:.2%}} on the test years, a little
-below its validation score, and it calls the direction right on {{results.model.test.hit_rate:.1%}} of days
-(binomial p = {{results.model.test.hit_p:.3f}}). Five other seeds for the forest give
-{{results.model.seed_r2_min:.2%}} to {{results.model.seed_r2_max:.2%}}. The linear model reaches
-{{results.model.test_ols.r2_zero:.2%}} here after failing on validation, and this time all
-{{results.model.n_learned_beat_zero_test}} learned models beat zero. These are small numbers: an R-squared of about 1%
-is the size Gao et al. (2018) report for the last half hour of the S&P 500. The question for a trader is whether
-it pays after costs."""),
+("md", """The report's thresholds traded on {{results.strategy.report_thresholds.n_trades}} of {{results.split.test.n}} test
+days, so the rule moved to {{results.strategy.used_hi:.2f}} / {{results.strategy.used_lo:.2f}}. That made
+{{results.strategy.main.n_trades}} trades ({{results.strategy.main.n_long}} long, {{results.strategy.main.n_short}}
+short), won {{results.strategy.main.hit:.0%}} of them and averaged {{results.strategy.main.mean_bp:+.2f}} bp after
+costs, for {{results.strategy.main.total:+.1%}} over the two years. Placing the same longs and shorts on random test
+days does at least as well {{results.strategy.shuffle.share_at_least:.0%}} of the time.
 
-("code", """yt = test["Y"].to_numpy()
-pos = M.positions(pred[chosen], res["model"]["threshold"])
-r = M.strategy(yt, pos, COST)
-same(np.prod(1 + r) - 1, res["strategy"]["chosen"]["total"])
-tab("strategies")"""),
+Two things went the other way from what I expected. Always long lost {{results.strategy.always_long.total:.1%}} over
+the test years, a mean of {{results.strategy.always_long_gross_bp:+.2f}} bp a day before costs, so the 10:00 to 10:30
+window in 2025-2026 drifted down slightly and 2 bp of round-trip cost turned that into a steady loss. And the stop
+helped. Without it the same trades average {{results.strategy.no_stop.mean_bp:+.2f}} bp, so the stop added
+{{results.strategy.stop_effect_bp:+.1f}} bp a trade, and my claim c10 that it would hurt
+{{results.claims.c10_stop_hurts?holds|fails}}. A 0.20% move inside half an hour is common for SPY: a long's stop was
+touched on {{results.strategy.stop_touch_long:.0%}} of test days and a short's on
+{{results.strategy.stop_touch_short:.0%}}. With trades that are right about a third of the time, cutting the losers
+early saved more than it cost on the winners, but with {{results.strategy.main.n_trades}} trades this is not a finding
+I would build on."""),
 
-("code", """fig("test_equity")"""),
+("md", """## 11. Walk-forward, 2019-2026
 
-("md", """After costs the forest's rule makes {{results.strategy.chosen.total:+.1%}} over two years, against
-{{results.strategy.always_long.total:+.1%}} for holding QQQ from 10:00 to the close every day, which pays the same
-costs. It is long on {{results.strategy.n_long_chosen}} days and short on {{results.strategy.n_short_chosen}}; QQQ returned
-{{results.strategy.short_days_qqq:+.1%}} over the short days, so both sides added to the result. Before costs the gap is
-wider, {{results.strategy.chosen_no_cost.total:+.1%}} against {{results.strategy.always_long_no_cost.total:+.1%}}, and
-the {{config.extension.cost_bps_per_side}} bp each way takes {{results.strategy.cost_drag_total:.1%}} over the two years from a rule
-that trades every day.
-The first version's own rule, refitted on 2016-2024, trades on {{results.strategy.n_trades_fv_rule}} test days: its
-linear forecasts almost never leave the {{config.first_version.threshold:.2%}} band. The volatility sizing from the
-first report turns the forest's {{results.strategy.chosen.total:+.1%}} into
-{{results.strategy.chosen_sized.total:+.1%}}. Rough mornings include the best day: on 9 April 2025 X2 was higher than
-on {{results.strategy.big_day_x2_share_below:.1%}} of earlier days, and the overlay cut that position to
-{{results.strategy.big_day_size:.0%}} of full size.
+One test window can be unlucky, so I refit the report's model every January on all earlier days (C fixed at the
+validated {{results.chosen_C.report}}) and score the next year. The years 2023-2024 helped choose C, so they are not
+fully clean."""),
 
-Three checks of the forest's margin over always long:"""),
-
-("code", """keep = np.arange(len(yt)) != np.argmax(np.abs(yt))
-same(np.prod(1 + r[keep]) - 1, res["strategy"]["chosen_without_big_day"])
-sh = M.shuffled_position_test(yt, pos, COST, EXT["permutation"]["draws"], EXT["permutation"]["seed"])
-same(sh["share_at_least"], res["strategy"]["shuffled"]["share_at_least"])
-pd.Series({"t of the daily gap to always long": res["strategy"]["t_diff"],
-           "without the biggest day": res["strategy"]["chosen_without_big_day"],
-           "always long without it": res["strategy"]["long_without_big_day"],
-           "shuffled positions at least as good": sh["share_at_least"]}).round(3)"""),
-
-("md", """* The daily gap to always long averages {{results.strategy.mean_diff_bp:.1f}} basis points with a t-statistic
-  of {{results.strategy.t_diff:.2f}}, far from the 2 that would make it hard to explain as noise.
-* One day carries much of it. On {{results.strategy.big_day}} QQQ rose {{results.strategy.big_day_y:.1%}} after 10:00
-  and the forest was long. Without that day the rule makes {{results.strategy.chosen_without_big_day:+.1%}} and always
-  long {{results.strategy.long_without_big_day:+.1%}}: the margin stays, the profit does not.
-* Putting the forest's own long, short and flat days in random order beats it in
-  {{results.strategy.shuffled.share_at_least:.0%}} of {{config.extension.permutation.draws:,}} shuffles. Two years of
-  daily trades are too few for an R-squared of about 1% to show up clearly in profit."""),
-
-("md", """## 9. A yearly walk-forward
-
-One split is one draw. Here each model is refitted every January on all earlier years and tested on the year ahead,
-from {{results.walk_forward.first_year}} to {{results.walk_forward.last_year}}. The linear model trades with the first
-version's {{config.first_version.threshold:.2%}} band and the forest with the chosen {{results.model.threshold:.2%}}."""),
-
-("code", """wf = {}
-for yr in range(EXT["walk_forward"]["first_test_year"], test.index.max().year + 1):
-    tr = table.loc[table.index < date(yr, 1, 1)]
-    te = table.loc[(table.index >= date(yr, 1, 1)) & (table.index < date(yr + 1, 1, 1))]
-    yh = M.Model("ols").fit(tr, tr["Y"]).predict(te)
-    wf[yr] = M.r2_os(te["Y"], yh, np.zeros(len(te)))
-assert sum(v > 0 for v in wf.values()) == res["walk_forward"]["n_beat_zero"]
-tab("walk_forward")"""),
+("code", """tab("walk_forward")"""),
 
 ("code", """fig("walk_forward")"""),
 
-("md", """The linear model beats zero in {{results.walk_forward.n_beat_zero}} of {{results.walk_forward.n_years}} years.
-The forest beats zero in {{results.walk_forward_forest.n_beat_zero}}, and they are the last four: it lost to zero in
-2019 to 2022, worst in {{results.walk_forward_forest.worst_year}} at {{results.walk_forward_forest.worst_r2:.1%}}, and
-won in every year from 2023. Its rule beats always long in {{results.walk_forward_forest.n_strategy_beats_long}} of the
-{{results.walk_forward_forest.n_years}} years. So the forest's edge shows up in recent years and not before them.
-I chose it on 2023-2024 and it held in 2025-2026, but a model chosen in 2022 would have looked like a loser."""),
+("md", """The AUC is above 0.5 in {{results.walk_forward.n_auc_above_half}} of {{results.walk_forward.n_years}} years and
+ranges from {{results.walk_forward.auc_min:.3f}} to {{results.walk_forward.auc_max:.3f}}. Pooling all
+{{results.walk_forward.pooled_n:,}} out-of-sample days gives {{results.walk_forward.pooled_auc:.3f}}, a z-score of
+{{results.walk_forward.pooled_z:.1f}} against 0.5. Each refit learns small coefficients from the past that do not carry
+into the next year; if anything they tend to flip."""),
 
-("md", """## 10. A check against intraday momentum
+("md", """## 12. Y-hat for 17 February 2026 from the long sample
 
-X1 is close to the predictor in Gao, Han, Li and Zhou (2018): the return from the previous close to the end of the
-first half hour predicts the return of the last half hour. On SPY from 1993 to 2013 they report an R-squared of
-{{targets.gao_2018.r2_last_half_hour:.1%}}. I run the same regression on QQQ, with Newey-West standard errors
-({{config.extension.gao_check.hac_lags}} lags), on full-length sessions."""),
+The brief asks for Y-hat as of 17 February. Fitted on all {{results.example.n_days_asof:,}} earlier days with the
+report's features, the model gives the number below."""),
 
-("code", """g, gdf = gao_check(bars, EXT)
-same(g["t"], res["gao"]["t"])
-pd.DataFrame({"all": {k: g[k] for k in ("slope", "t", "r2", "n")},
-              **{k: v for k, v in g["by_half"].items()}}).round(4)"""),
+("code", """a = t.loc[t.index < pd.Timestamp(str(HW["example_date"])).date()]
+p = M.logit(res["chosen_C"]["report"], EXT).fit(a[FEATS], a["up"]).predict_proba(t.loc[[ex.name], FEATS])[:, 1][0]
+print(round(p, 4))
+same(p, res["example"]["p_asof"])"""),
 
-("code", """fig("gao")"""),
+("md", """Y-hat is {{results.example.p_asof:.3f}}, so the strategy would have stayed out ({{results.example.signal_asof}}).
+With ten years of data the same features that pushed a 31-day fit to {{targets.submitted.y_hat:.2f}} say almost
+nothing. The submitted short came from fitting six coefficients to 31 days."""),
 
-("md", """Over {{results.gao.first_day}} to {{results.gao.last_day}} the slope is {{results.gao.slope:.3f}} with a
-t-statistic of {{results.gao.t:.2f}} and an R-squared of {{results.gao.r2:.2%}}. Split in two, 2016-2020 has a positive
-slope (t = {{results.gao.by_half.2016_2020.t:.2f}}, R-squared {{results.gao.by_half.2016_2020.r2:.1%}}) and 2021-2026 a
-negative one (t = {{results.gao.by_half.2021_2026.t:.2f}}). The sign rule makes {{results.gao.timing_total:+.1%}} over
-the whole sample before costs. Last half-hour momentum does not hold on QQQ in this decade, so the forest's use of X1
-is not that effect under another name. It forecasts the whole afternoon from 10:00, not the last 30 minutes."""),
+("md", """## 13. The claims
 
-("md", """## 11. Y-hat and the trading strategy
-
-Y-hat is the model's forecast, made at 10:00 AM CST from X1 to X5, of the return QQQ will earn from 10:00 to the
-close that day. The model is the one chosen on the validation years, a random forest of
-{{config.extension.models.forest.n_estimators}} trees, each at most {{results.model.chosen_depth}} levels deep with at least
-{{config.extension.models.forest.min_samples_leaf}} days in every leaf, refitted on all earlier days.
-
-The strategy, each trading day:
-
-1. at 10:00 AM CST, compute X1 to X5 from that morning's bars and the VIX open;
-2. compute Y-hat;
-3. if Y-hat is above {{results.model.threshold:.2%}}, buy QQQ at 10:00; if below, sell it short;
-4. close the position at the close.
-
-On 17 February 2026 that meant buying at ${{results.example.p18:.2f}} and selling at ${{results.example.close:.2f}}.
-On the test years it beat always long by {{results.strategy.mean_diff_bp:.1f}} basis points a day, which section 8
-showed is not distinguishable from luck."""),
-
-("md", """## 12. The claims
-
-I wrote these claims into `config.yaml` and committed them before running any of the extension. The blind column says
-whether my first version had already shown me the answer."""),
+Written into `config.yaml` and committed before any of this ran. "Blind" means the submitted files had not already
+shown me the answer."""),
 
 ("code", """tab("claims")"""),
 
-("md", """{{results.n_claims_hold}} of {{results.n_claims}} claims hold, and {{results.n_blind_hold}} of the
-{{results.n_blind}} blind ones. c1 and c2 were not blind. Of the blind ones, I was right that the frozen model would
-fail forward (c5), that the 14-day result is within luck (c6) and that the two price sources agree (c3). I was wrong
-four times: the daily-open X5 tracks the exact one less closely than I expected (c4), the chosen model's test
-R-squared is above the 0.5% I expected (c7), its rule beats always long (c8), and the Gao effect does not show on QQQ
-(c9)."""),
-
-("md", """## 13. Re-evaluation
-
-This section reads the results against the brief, my first version and my proposal.
+("md", """## 14. Re-evaluation
 
 ### What holds
 
-The first version's design meets the brief: Y and the five features are all known at 10:00, three of them use the
-8:30 to 10:00 prices, and each takes a different approach. Its code computes them correctly; Alpaca's bars give the
-same values. Its caveat that 39 days is a small sample was right.
+The submitted run reproduces on a second data feed, and the reading of the script is confirmed by its own source: its
+F5 is the gap and its Y ends at 10:35 (c1, c2, c4, c5). Under the report's rules the 17 February short lost (c6). On
+2025-2026 the report's model has an AUC below 0.53 (c7), its thresholds almost never trade (c8), the trades it makes
+lose after costs (c9), and F5 adds nothing to F1 to F4 (c11).
 
-### What does not
+### What does not, and why, in order of importance
 
-Its result. The {{results.first_version.strategy_total:+.2%}} in 14 days is within the random range, and the fitted
-model fails on {{results.yahoo_window.n_days}} later days. Its R-squared of {{targets.first_version_report.test_r2:.3f}}
-was measured against a benchmark the model could not have known. The volatility sizing in its report is not in its
-code. And the formulas for 17 February 2026 can be filled in after all.
+1. There is no signal. Five features built from one morning of SPY bars do not tell whether the next half hour goes
+   up, in any year from 2019 to 2026. That decides everything else.
+2. With no signal, a regularised logistic regression returns probabilities near the base rate, so thresholds of 0.60
+   and 0.40 are almost never reached. The strategy as specified does not trade.
+3. c10 fails. The 0.20% stop helped the losing trades in the test years, against my expectation that stops in a short
+   window cut winners more than losers.
+4. c3 fails on its pass mark only. F5 is Chaikin Money Flow; the 0.0001 in the denominator moves it by at most
+   {{results.code.f5_cmf_max_gap:.4f}}.
 
-### Why, in order
+### What I got wrong in the submission
 
-1. Y is mostly noise: its daily standard deviation is about {{results.data.table.sd_over_mean:.0f}} times its mean, and no feature correlates with it
-   by more than {{results.data.corr_with_y.X1:.3f}}. Any honest R-squared will be near zero.
-2. With 25 days for six coefficients, the first version's fit could only learn those days.
-3. What signal there is, mostly in X1, is not a straight line, so linear and ridge models miss it and shallow trees
-   find some of it.
-4. That signal shows up only from 2023 on, so a single test window can flatter or bury it.
-5. A rule that trades every day pays {{results.strategy.cost_per_year:.1%}} a year in costs at
-   {{config.extension.cost_bps_per_side}} bp a side, which takes most of a small edge.
+* The code did not implement the report. Two of the six definitions (F5 and Y) differ, and nothing in the script or
+  the report checks one against the other.
+* I called F5 new without checking. It is a known indicator.
+* The report's own formulas for the EMAs and F3 do not match its descriptions.
+* I read a 31-day fit with a cross-validated accuracy of 0.48 as a model, and a backtest on the training days as a
+  result.
 
-### What I got wrong
+### Against my proposal
 
-In the first version: the R-squared's benchmark, the missing sizing overlay, and reading 14 days as evidence. In this
-rebuild, four blind predictions missed. I expected the chosen model to stay below 0.5% on the test years and its rule to
-trail always long; the forest did neither, though its margin is not convincing. I expected the daily-open VIX to track the 10:00 VIX more closely.
-I expected Gao et al.'s result to carry over to QQQ.
-
-### Against my proposal"""),
-
-("md", """| What I proposed or expected | What happened |
-|---|---|
-| The first version reproduces from its saved table (c1) | held: Y-hat gap {{results.first_version.yhat_gap:.0e}} |
-| The sizing overlay is missing from its code (c2) | held |
-| Alpaca and Yahoo prices agree within {{config.extension.price_check_tolerance:.2%}} (c3) | held: at most {{results.yahoo_window.entry_gap_max:.3%}} |
-| The daily-open X5 tracks the exact X5 above 0.8 (c4) | failed: {{results.yahoo_window.x5_proxy_corr:.2f}} on {{results.yahoo_window.x5_proxy_n}} days |
-| The frozen model fails on fresh days (c5) | held: R-squared {{results.yahoo_window.r2_zero:.1%}} |
-| Random positions beat the first window more than 10% of the time (c6) | held: {{results.first_version.random.share_at_least:.1%}} |
-| Test R-squared below 0.5% (c7) | failed: {{results.model.test.r2_zero:.2%}} |
-| The strategy trails always long on the test years (c8) | failed: {{results.strategy.chosen.total:+.1%}} against {{results.strategy.always_long.total:+.1%}} |
-| Gao et al.'s slope positive with t above 2 on QQQ (c9) | failed: t = {{results.gao.t:.2f}} |
-| Ridge and a forest next to the linear model | done; the forest won validation and held on test |
-| A yearly walk-forward | done; the forest beats zero only from 2023 |
+The proposal expected weak results and planned for them: the out-of-time test, the constant baselines, the shuffle and
+the walk-forward all ran as written. I did not expect the threshold problem to be this complete, and I did not plan a
+constant 0.5 baseline.
 
 ### Changes after pre-registration
 
-* Details the config left open: the threshold is the one with the best validation return after costs; the test
-  models are refitted on train and validation together; a zero forecast gets no hit rate; the Gao check is also split
-  at 2021.
-* Extras, run after seeing the first results: the forest's permutation importance, five other forest seeds, the long
-  and short legs, the result without the biggest day, the t-statistic of the daily gap, the shuffled-position test,
-  the forest's own walk-forward, and the chosen model's Y-hat for 17 February 2026. No method or pass mark changed.
+* A constant 0.5 forecast, added to the scores because the pre-registered constant is beaten on test only by the
+  shift in the up share.
+* Hanley and McNeil standard errors for the test AUC and a pooled walk-forward AUC, to say how far below 0.5 the AUCs
+  are.
+* Diagnostics for c3 (the day with the largest gap, the share of days above 0.001, the count of zero-range bars),
+  added after the claim failed.
+* None of these changes a claim's pass mark or result.
 
-### Limitations
+### The ML life cycle, checked
 
-* X5 in the long sample is the daily-open VIX, a stand-in that correlates {{results.yahoo_window.x5_proxy_corr:.2f}}
-  with the 10:00 value. Shuffling X5 does not lower the forest's validation score, so this matters little here.
-* Fills at the exact 10:00 open and at the closing bar's close are optimistic. The cost is a flat
-  {{config.extension.cost_bps_per_side}} bp a side, with no market impact or borrowing cost for the short side.
-* Two test years and one large day: the result could move a lot with a third year.
-* The validation years include 2023, when always long made {{results.walk_forward.long_2023:+.1%}} from 10:00 to the close,
-  so a model chosen on them may favour long forecasts.
+| Stage | Where |
+|---|---|
+| Problem and target | Section 1; Y and the trade follow the report |
+| Data and profiling | Sections 2 and 7, training years only for every choice |
+| Features | Sections 3, 5 and 6, the report's formulas with the script's as a comparison |
+| Split | train 2016-2022, validation 2023-2024, test 2025-2026, and a walk-forward |
+| Model and tuning | Section 8, C on validation log loss |
+| Evaluation | Sections 9 to 11, against constant forecasts and random placements, with costs and the stop |
+| Deployment check | Section 12, the 17 February decision from the long sample |
 
 ### If I took this further
 
-* Forecast the sign with a classifier and size by the forecast's confidence, so quiet days are not traded.
-* Replace X4, which adds nothing beyond X1, with a feature from outside QQQ, such as the futures basis or sector
-  breadth at 10:00.
-* Buy 5-minute VIX history so X5 can be tested as designed.
-* Repeat the walk-forward with the threshold chosen inside each training window."""),
+* Change the target. A 30-minute direction is close to a coin, while the size of the move is far more predictable
+  from the morning, and a strategy could size positions with it.
+* Add information that is not in SPY's own bars, such as overnight futures, the VIX at 10:00 or scheduled news.
+* Drop class balancing, or calibrate the probabilities, before using fixed thresholds like 0.60 and 0.40."""),
 
-("md", """## 14. Wrap up
+("md", """## 15. Wrap up
 
-Can five features known at 10:00 AM CST predict QQQ's return from 10:00 to the close? A little, and only recently. On
-17 February 2026 the inputs were real and the formulas work, and the first version's features are sound. Its result was
-not: 14 days of profit is within luck, and its model failed on later weeks. Over ten years, a shallow forest on the
-same features forecasts the afternoon slightly better than zero in 2023-2026, mostly from the opening range return.
-After costs, its trading rule beat always long on the test years, but by a margin that random timing matches
-{{results.strategy.shuffled.share_at_least:.0%}} of the time."""),
+Can five features known at 10:00 AM CST tell whether SPY rises over the next 30 minutes? Not these five. On 17
+February 2026 the four price features leaned down and SPY rose {{results.example.Y:+.2%}} by 10:30. Over
+{{results.data.table.n_days:,}} days the five features rank up days no better than chance, the report's thresholds are
+almost never reached, and the trades a looser rule makes lose after costs. The submission's SHORT call came from 31
+days of fitting, and its code did not match its report."""),
 
 ("md", """## References
 
-* Campbell, J. Y. and Thompson, S. B. (2008). Predicting excess stock returns out of sample: Can anything beat the historical average? Review of Financial Studies 21(4), 1509-1531.
-* Gao, L., Han, Y., Li, S. Z. and Zhou, G. (2018). Market intraday momentum. Journal of Financial Economics 129(2), 394-414.
-* Newey, W. K. and West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55(3), 703-708.
-* Shah, C. (2023). A Hands-On Introduction to Machine Learning. Cambridge University Press. Chapters 4 (regression), 5 (decision trees and random forests) and 12 (designing and evaluating ML systems).
-* Wilder, J. W. (1978). New Concepts in Technical Trading Systems. Trend Research.
-* Data: Alpaca market data API (SIP 5-minute bars); Yahoo Finance (VIX daily and 5-minute bars, QQQ 5-minute bars)."""),
+* Machine Learning for Business, FTEC 6V96 class notes, UT Dallas, Spring 2026. Chapter 7 (logistic regression and cross entropy), Chapter 10 (performance metrics, AUC), Chapter 15 (train, validation and out-of-time test samples; regularisation).
+* Hanley, J. A. and McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology 143(1), 29-36.
+* Data: Alpaca market data API v2, consolidated (SIP) 5-minute bars for SPY, 2016-2026."""),
 ]
 
 
